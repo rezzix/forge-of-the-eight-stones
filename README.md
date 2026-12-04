@@ -692,8 +692,8 @@ godot --headless --path . res://tests/smoke_test.tscn
 ```
 
 It checks the whole loop: the round island, the six wobbly biome shapes, walking,
-jumping, the character facing the right way, the minimap, the six monster shapes,
-mining, crafting, infusing, selling, damage, coin drops, the boss reward, bosses
+jumping, the character facing the right way, the minimap, the split corner HUD,
+the six monster shapes, mining, crafting, infusing, selling, damage, coin drops, the boss reward, bosses
 and monsters staying inside their area, day/night, extra night monsters,
 teleporting, drawn armour, the wandering trader and his shop, the Village
 Market, the Museum and its fish tank, the forest wolf and its training,

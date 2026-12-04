@@ -246,6 +246,25 @@ func _ready() -> void:
 		_check(game.hud.minimap.size.x >= 150.0, "minimap has a real size")
 		_check(game.hud.minimap.is_visible_in_tree(), "minimap is visible")
 
+	# --- HUD corners -------------------------------------------------------
+	var vitals_rect: Rect2 = game.hud.vitals_panel.get_global_rect()
+	var resources_rect: Rect2 = game.hud.resources_panel.get_global_rect()
+	var adventure_rect: Rect2 = game.hud.adventure_panel.get_global_rect()
+	var consumables_rect: Rect2 = game.hud.consumables_panel.get_global_rect()
+	_check(vitals_rect.position.x < 50.0 and vitals_rect.position.y < 50.0,
+		"vitals are in the top-left")
+	_check(resources_rect.position.x > 800.0 and resources_rect.position.y < 50.0,
+		"resources are in the top-right")
+	_check(adventure_rect.position.x > 800.0 and adventure_rect.position.y > 300.0,
+		"gear, pet and goal are in the bottom-right")
+	_check(consumables_rect.position.x < 50.0 and consumables_rect.position.y > 300.0,
+		"food and potions are above the minimap")
+	_check(vitals_rect.size.x < 340.0, "the old giant info card is split up")
+	_check(not vitals_rect.intersects(resources_rect),
+		"the top-left and top-right panels do not overlap")
+	_check(not adventure_rect.intersects(game.hud.log_label.get_global_rect()),
+		"the bottom-right panel does not cover the log")
+
 	# --- monsters have different forms -------------------------------------
 	var forms := {}
 	for monster in get_tree().get_nodes_in_group("enemy"):

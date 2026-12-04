@@ -12,6 +12,10 @@ const CANVAS_SCRIPT = preload("res://scripts/weapon_canvas.gd")
 
 var game                          ## set by game.gd before adding to the tree
 
+var vitals_panel: PanelContainer
+var resources_panel: PanelContainer
+var adventure_panel: PanelContainer
+var consumables_panel: PanelContainer
 var health_bar: ProgressBar
 var hunger_bar: ProgressBar
 var food_label: Label
@@ -202,121 +206,115 @@ func _update_boss_bar() -> void:
 
 # --------------------------------------------------------------- BUILDING ---
 func _build_stats() -> void:
+	# Top-left: time, weather and the important survival bars.
+	vitals_panel = _make_corner_panel(
+		Control.PRESET_TOP_LEFT, Vector2(16, 16), Vector2(300, 0)
+	)
+	var vitals := _panel_box(vitals_panel)
+	time_label = _label("Day 1  ·  08:00", 13, Color(0.75, 0.8, 0.92))
+	vitals.add_child(time_label)
+	health_bar = _make_bar(Color(0.86, 0.22, 0.26), 18)
+	vitals.add_child(health_bar)
+	hunger_bar = _make_bar(Color(0.85, 0.6, 0.2), 12)
+	vitals.add_child(hunger_bar)
+	food_label = _label("Food: 100/100", 12, Color(0.95, 0.78, 0.45))
+	vitals.add_child(food_label)
+	breath_bar = _make_bar(Color(0.35, 0.75, 1.0), 12)
+	breath_bar.visible = false
+	vitals.add_child(breath_bar)
+	breath_label = _label("Breath: 100/100", 12, Color(0.55, 0.85, 1.0))
+	breath_label.visible = false
+	vitals.add_child(breath_label)
+
+	# Top-right: money, materials and magic-stone progress.
+	resources_panel = _make_corner_panel(
+		Control.PRESET_TOP_RIGHT, Vector2(-356, 16), Vector2(340, 0)
+	)
+	var resources := _panel_box(resources_panel)
+	coins_label = _label("Coins: 0", 17, Color(1.0, 0.88, 0.55))
+	resources.add_child(coins_label)
+	resources_label = _label("", 14, Color(0.86, 0.9, 1.0))
+	resources_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	resources_label.custom_minimum_size = Vector2(312, 0)
+	resources.add_child(resources_label)
+	stones_label = _label("", 14, Color(0.8, 0.7, 1.0))
+	stones_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stones_label.custom_minimum_size = Vector2(312, 0)
+	resources.add_child(stones_label)
+
+	# Bottom-right: what you carry, your friends and your goal.
+	adventure_panel = _make_corner_panel(
+		Control.PRESET_BOTTOM_RIGHT, Vector2(-316, -316), Vector2(300, 300)
+	)
+	var adventure := _panel_box(adventure_panel)
+	gear_label = _label("", 13, Color(0.78, 0.86, 0.95))
+	gear_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gear_label.custom_minimum_size = Vector2(272, 0)
+	adventure.add_child(gear_label)
+	armour_label = _label("", 13, Color(0.72, 0.92, 0.8))
+	armour_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	armour_label.custom_minimum_size = Vector2(272, 0)
+	adventure.add_child(armour_label)
+	pet_label = _label("", 13, Color(0.85, 0.85, 0.95))
+	pet_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pet_label.custom_minimum_size = Vector2(272, 0)
+	adventure.add_child(pet_label)
+	hands_label = _label("", 13, Color(0.95, 0.85, 0.6))
+	adventure.add_child(hands_label)
+	goal_label = _label("", 14, Color(0.65, 0.95, 0.7))
+	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal_label.custom_minimum_size = Vector2(272, 0)
+	adventure.add_child(goal_label)
+
+	# Bottom-left, just above the minimap: food and potion counts.
+	consumables_panel = _make_corner_panel(
+		Control.PRESET_BOTTOM_LEFT, Vector2(16, -304), Vector2(310, 86)
+	)
+	var consumables := _panel_box(consumables_panel)
+	consumables_label = _label("", 12, Color(0.9, 0.8, 0.95))
+	consumables_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	consumables_label.custom_minimum_size = Vector2(282, 0)
+	consumables.add_child(consumables_label)
+
+
+func _make_corner_panel(preset: int, pos: Vector2, min_size: Vector2) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(16, 16)
-	panel.custom_minimum_size = Vector2(400, 0)
+	panel.set_anchors_preset(preset)
+	panel.position = pos
+	panel.custom_minimum_size = min_size
 	panel.add_theme_stylebox_override("panel", _panel_style())
 	add_child(panel)
+	return panel
 
+
+func _panel_box(panel: PanelContainer) -> VBoxContainer:
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 9)
+	margin.add_theme_constant_override("margin_bottom", 9)
 	panel.add_child(margin)
-
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	margin.add_child(box)
+	return box
 
-	var title := _label("FORGE OF THE EIGHT STONES", 18, Color(1.0, 0.82, 0.42))
-	box.add_child(title)
 
-	time_label = _label("Day 1  ·  08:00", 13, Color(0.75, 0.8, 0.92))
-	box.add_child(time_label)
-
-	health_bar = ProgressBar.new()
-	health_bar.max_value = 100.0
-	health_bar.value = 100.0
-	health_bar.show_percentage = false
-	health_bar.custom_minimum_size = Vector2(0, 18)
+func _make_bar(fill_color: Color, bar_height: int) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = 100.0
+	bar.value = 100.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, bar_height)
 	var back := StyleBoxFlat.new()
 	back.bg_color = Color(0.15, 0.13, 0.14)
-	back.set_corner_radius_all(6)
+	back.set_corner_radius_all(5)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.86, 0.22, 0.26)
-	fill.set_corner_radius_all(6)
-	health_bar.add_theme_stylebox_override("background", back)
-	health_bar.add_theme_stylebox_override("fill", fill)
-	box.add_child(health_bar)
-
-	hunger_bar = ProgressBar.new()
-	hunger_bar.max_value = 100.0
-	hunger_bar.value = 100.0
-	hunger_bar.show_percentage = false
-	hunger_bar.custom_minimum_size = Vector2(0, 12)
-	var food_back := StyleBoxFlat.new()
-	food_back.bg_color = Color(0.14, 0.13, 0.12)
-	food_back.set_corner_radius_all(5)
-	var food_fill := StyleBoxFlat.new()
-	food_fill.bg_color = Color(0.85, 0.6, 0.2)
-	food_fill.set_corner_radius_all(5)
-	hunger_bar.add_theme_stylebox_override("background", food_back)
-	hunger_bar.add_theme_stylebox_override("fill", food_fill)
-	box.add_child(hunger_bar)
-
-	food_label = _label("Food: 100/100", 12, Color(0.95, 0.78, 0.45))
-	box.add_child(food_label)
-
-	breath_bar = ProgressBar.new()
-	breath_bar.max_value = 100.0
-	breath_bar.value = 100.0
-	breath_bar.show_percentage = false
-	breath_bar.custom_minimum_size = Vector2(0, 12)
-	breath_bar.visible = false
-	var breath_back := StyleBoxFlat.new()
-	breath_back.bg_color = Color(0.08, 0.14, 0.2)
-	breath_back.set_corner_radius_all(5)
-	var breath_fill := StyleBoxFlat.new()
-	breath_fill.bg_color = Color(0.35, 0.75, 1.0)
-	breath_fill.set_corner_radius_all(5)
-	breath_bar.add_theme_stylebox_override("background", breath_back)
-	breath_bar.add_theme_stylebox_override("fill", breath_fill)
-	box.add_child(breath_bar)
-
-	breath_label = _label("Breath: 100/100", 12, Color(0.55, 0.85, 1.0))
-	breath_label.visible = false
-	box.add_child(breath_label)
-
-	consumables_label = _label("", 13, Color(0.9, 0.8, 0.95))
-	consumables_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	consumables_label.custom_minimum_size = Vector2(400, 0)
-	box.add_child(consumables_label)
-
-	coins_label = _label("Coins: 0", 16, Color(1.0, 0.88, 0.55))
-	box.add_child(coins_label)
-
-	resources_label = _label("", 15, Color(0.86, 0.9, 1.0))
-	resources_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	resources_label.custom_minimum_size = Vector2(400, 0)
-	box.add_child(resources_label)
-
-	stones_label = _label("", 15, Color(0.8, 0.7, 1.0))
-	stones_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stones_label.custom_minimum_size = Vector2(400, 0)
-	box.add_child(stones_label)
-
-	gear_label = _label("", 14, Color(0.78, 0.86, 0.95))
-	box.add_child(gear_label)
-
-	armour_label = _label("", 14, Color(0.72, 0.92, 0.8))
-	armour_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	armour_label.custom_minimum_size = Vector2(400, 0)
-	box.add_child(armour_label)
-
-	pet_label = _label("", 14, Color(0.85, 0.85, 0.95))
-	pet_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pet_label.custom_minimum_size = Vector2(400, 0)
-	box.add_child(pet_label)
-
-	hands_label = _label("", 14, Color(0.95, 0.85, 0.6))
-	box.add_child(hands_label)
-
-	goal_label = _label("", 15, Color(0.65, 0.95, 0.7))
-	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goal_label.custom_minimum_size = Vector2(400, 0)
-	box.add_child(goal_label)
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(5)
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
 
 
 func _build_boss_bar() -> void:
@@ -376,13 +374,14 @@ func _build_prompt() -> void:
 
 func _build_log() -> void:
 	log_label = Label.new()
-	log_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	log_label.offset_left = 24
-	log_label.offset_top = -272
-	log_label.offset_right = 760
-	log_label.offset_bottom = -234
+	log_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	log_label.offset_left = 340
+	log_label.offset_top = -118
+	log_label.offset_right = -340
+	log_label.offset_bottom = -78
+	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_label.add_theme_font_size_override("font_size", 17)
+	log_label.add_theme_font_size_override("font_size", 16)
 	log_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
 	log_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	log_label.add_theme_constant_override("outline_size", 6)
