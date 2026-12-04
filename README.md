@@ -217,6 +217,10 @@ Every infused stone now gives your weapon a real battle trick:
 The HUD shows `Mix: Fire + Ice` when two or more stones are active. You can add
 several stones in the drawing table, or infuse them at the Forge.
 
+**All eight stones can go into one weapon.** At the Forge, press
+**INFUSE ALL AVAILABLE STONES IN ONE WEAPON** to absorb every new stone at once,
+or infuse them one at a time. Each stone still costs 25 coins.
+
 ### Wood from trees
 
 Walk up to a **tree** and hold **left click** to chop it. Trees grow back after
@@ -701,7 +705,8 @@ teleporting, drawn armour, the wandering trader and his shop, the Village
 Market, the Museum and its fish tank, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
 underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
-and waterfalls, **coal ore and the craftable torch**, random formations, uranium gear,
+and waterfalls, **coal ore and the craftable torch**, all eight stones in one
+weapon, random formations, uranium gear,
 both underground bosses, the final Guardian and ending, the final-arena Sky
 Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,

@@ -49,6 +49,7 @@ var weapon_canvas: Control
 var design_info: Label
 var design_cost: Label
 var forge_button: Button
+var infuse_all_button: Button
 var material_buttons: Array[Button] = []
 var stone_row: HBoxContainer
 var selected_stones: Dictionary = {}
@@ -442,6 +443,13 @@ func _build_forge() -> void:
 	design_button.focus_mode = Control.FOCUS_NONE
 	design_button.pressed.connect(open_design)
 	box.add_child(design_button)
+
+	infuse_all_button = Button.new()
+	infuse_all_button.text = "INFUSE ALL AVAILABLE STONES IN ONE WEAPON"
+	infuse_all_button.custom_minimum_size = Vector2(0, 36)
+	infuse_all_button.focus_mode = Control.FOCUS_NONE
+	infuse_all_button.pressed.connect(func() -> void: game.infuse_all_available())
+	box.add_child(infuse_all_button)
 
 	var tools := HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 8)
@@ -1533,6 +1541,27 @@ func refresh_forge() -> void:
 		var index: int = i
 		button.pressed.connect(func() -> void: game.craft(index))
 		forge_list.add_child(button)
+
+	_refresh_infuse_all_button()
+
+
+func _refresh_infuse_all_button() -> void:
+	if infuse_all_button == null or game == null:
+		return
+	if not game.crafted.has("iron_weapon"):
+		infuse_all_button.text = "INFUSE ALL STONES — CRAFT AN IRON WEAPON FIRST"
+		infuse_all_button.disabled = true
+		return
+	var available: Array = game.infusable_stones()
+	if available.is_empty():
+		infuse_all_button.text = "ALL MAGIC STONES ARE INFUSED IN YOUR WEAPON"
+		infuse_all_button.disabled = true
+		return
+	var cost: int = available.size() * int(game.INFUSE_COIN_COST)
+	infuse_all_button.text = "INFUSE ALL %d STONES IN ONE WEAPON — %d coins" % [
+		available.size(), cost
+	]
+	infuse_all_button.disabled = not game.can_infuse_all()
 
 
 # ------------------------------------------------------------------- TEXT ---

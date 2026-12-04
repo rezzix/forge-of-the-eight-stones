@@ -5837,6 +5837,51 @@ func forge_drawn_weapon(cells: Dictionary, stones: Array = []) -> bool:
 	return true
 
 
+## All magic stones you own that are not infused yet.
+func infusable_stones() -> Array:
+	var result: Array = []
+	for stone_key in WorldData.STONE_KEYS:
+		var key := String(stone_key)
+		if not infused.has(key) and count_item(key) > 0:
+			result.append(key)
+	return result
+
+
+func can_infuse_all() -> bool:
+	if not crafted.has("iron_weapon"):
+		return false
+	var available := infusable_stones()
+	return not available.is_empty() and coins >= available.size() * INFUSE_COIN_COST
+
+
+## One click: absorb every magic stone in your bag into the same weapon.
+func infuse_all_available() -> void:
+	if not crafted.has("iron_weapon"):
+		_log("Craft an iron weapon first. Magic stones need iron to hold their power.")
+		return
+	var available := infusable_stones()
+	if available.is_empty():
+		_log("You have no new magic stones to infuse.")
+		return
+	var total_cost := available.size() * INFUSE_COIN_COST
+	if coins < total_cost:
+		_log("You need %d coins to infuse all %d stones." % [total_cost, available.size()])
+		return
+	for stone_key in available:
+		remove_item(String(stone_key), 1)
+		_infuse_stone(String(stone_key))
+		coins -= INFUSE_COIN_COST
+	_refresh_attack()
+	if player != null:
+		player.set_weapon_color(_infused_glow())
+	play_sound("quest")
+	_log("All %d magic stones are now in one weapon! Damage: %d." % [
+		available.size(), int(attack_power)
+	])
+	if hud != null:
+		hud.refresh_forge()
+
+
 ## Adds one magic stone to the permanent set of infusions.
 func _infuse_stone(stone_key: String) -> void:
 	infused[stone_key] = true

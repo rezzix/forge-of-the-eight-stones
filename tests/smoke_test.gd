@@ -354,6 +354,21 @@ func _ready() -> void:
 	_check(game.sword_name == "Iron Sword", "the weapon keeps its name when infused")
 	_check(not game.can_afford(game.recipes[game.recipe_index("infuse_rock")]), "same stone cannot be infused twice")
 
+	# --- all eight stones in one weapon -------------------------------------
+	for i in game.SLOT_COUNT:
+		game.slots[i] = null
+	for stone_key in WorldData.STONE_KEYS:
+		if not game.infused.has(String(stone_key)):
+			game.add_item(String(stone_key), 1)
+	game.coins = 1000
+	game.infuse_all_available()
+	_check(game.infused.size() == WorldData.STONE_KEYS.size(),
+		"all eight magic stones can go into one weapon")
+	_check(is_equal_approx(game.attack_power, game.weapon_base_damage + 56.0),
+		"all eight stones add 56 damage")
+	_check(game.hud.infuse_all_button.disabled,
+		"the infuse-all button turns off when every stone is in the weapon")
+
 	# --- magic stone powers, and mixing them --------------------------------
 	var effect_monster = null
 	for monster in get_tree().get_nodes_in_group("enemy"):
