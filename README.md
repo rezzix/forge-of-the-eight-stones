@@ -533,6 +533,10 @@ Press **E** beside the nest to hatch the egg. The **baby dragon** follows you
 everywhere, flutters its wings and carries a little blue light that helps in
 dark caves. It is saved with your game, so it comes back when you load.
 
+**Ride it:** press **Y** to climb on. While flying, **WASD** steers, **Space**
+flaps upward, **Shift** dives, and **Y** hops off. This makes crossing the Sky
+Islands and exploring high places much more fun.
+
 A return pad takes you home, and falling off an island drops you safely back on
 the main one.
 
@@ -572,14 +576,15 @@ The game starts on the Plains, a few steps from the Forge.
 | --- | --- |
 | **W A S D** | Walk |
 | **Mouse** | Look around |
-| **Shift** | Run (or swim faster) |
-| **Space** | Jump |
+| **Shift** | Run (or swim faster); dive while riding your dragon |
+| **Space** | Jump; flap upward while riding your dragon |
 | **Left click** | Mine, hit, or shoot an arrow with the bow |
 | **E** | Use the Forge, chest, cave, campfire, trader, market, museum, villager, quest board, dive spot, portals or Sky Village nest; feed your wolf |
 | **!** (or **I**) | Open your bag |
 | **1 / 2 / 3** | Hold the sword (or bow) / pickaxe / shield |
 | **F** | Eat the best food you have |
 | **R** | Light or put away your torch |
+| **Y** | Ride or hop off your baby dragon |
 | **H** | Drink a healing potion |
 | **G** | Drink a speed potion |
 | **K** | Tell your wolf to stay / follow |
@@ -713,7 +718,8 @@ weather, wolf training, campfire cooking, farming, fishing, secret vaults,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
 Sky Islands DLC, Sky Village, the Sky Dragon and its Dragon Egg, the baby
-dragon, the pause menu, sound and music, and saving and loading. It prints
+dragon, riding and flying on the baby dragon, the pause menu, sound and music,
+and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

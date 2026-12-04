@@ -330,6 +330,7 @@ var sky_portal_light: OmniLight3D
 var sky_dragon: Node3D = null
 var sky_dragon_defeated := false
 var baby_dragon_hatched := false
+var riding_dragon := false
 var pet_dragon: Node3D = null
 var sky_elder = null
 var sky_nest_egg: Node3D = null
@@ -438,6 +439,7 @@ func _setup_input() -> void:
 		"wolf_attack": KEY_L,
 		"kick": KEY_V,
 		"torch": KEY_R,
+		"ride": KEY_Y,
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -3421,6 +3423,8 @@ func on_final_boss_defeated() -> void:
 
 
 func enter_dive() -> void:
+	if riding_dragon:
+		dismount_dragon()
 	player.global_position = DIVE_ORIGIN + DIVE_ARRIVAL
 	player.velocity = Vector3.ZERO
 	in_dive = true
@@ -5081,6 +5085,9 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("torch") and (hud == null or not hud.menu_open()):
 		toggle_torch()
 
+	if Input.is_action_just_pressed("ride") and (hud == null or not hud.menu_open()):
+		toggle_dragon_ride()
+
 	if Input.is_action_just_pressed("teleport"):
 		teleport_to_forge()
 
@@ -5216,7 +5223,40 @@ func toggle_torch() -> void:
 		_log("Torch put away. Press R to light it.")
 
 
+func toggle_dragon_ride() -> void:
+	if not baby_dragon_hatched or pet_dragon == null or not is_instance_valid(pet_dragon):
+		_log("Hatch your baby dragon in Sky Village first.")
+		return
+	if in_dive:
+		_log("The baby dragon cannot carry you underwater.")
+		return
+	if riding_dragon:
+		dismount_dragon()
+		return
+	riding_dragon = true
+	player.global_position.y += 1.2
+	player.set_mounted(true)
+	pet_dragon.set_riding(true, player)
+	pet_dragon.global_position = player.global_position + Vector3(0, -1.05, 0)
+	play_sound("quest")
+	_log("You climb onto your baby dragon! Space to fly up, Shift to dive, Y to hop off.")
+
+
+func dismount_dragon() -> void:
+	if not riding_dragon:
+		return
+	riding_dragon = false
+	if player != null:
+		player.set_mounted(false)
+	if pet_dragon != null and is_instance_valid(pet_dragon):
+		pet_dragon.set_riding(false)
+	play_sound("coin")
+	_log("You hop off your baby dragon.")
+
+
 func teleport_to_forge() -> void:
+	if riding_dragon:
+		dismount_dragon()
 	player.global_position = FORGE_POS + Vector3(0, 1.4, 7.0)
 	player.velocity = Vector3.ZERO
 	in_cave = false
@@ -6653,6 +6693,8 @@ func current_goal() -> String:
 func current_prompt() -> String:
 	if hud != null and hud.menu_open():
 		return "Click what you need, or press E to close"
+	if riding_dragon:
+		return "RIDING YOUR BABY DRAGON  ·  Space climb · Shift dive · Y dismount"
 	if near_chest >= 0:
 		return "Press E to open the chest"
 	if near_forge:

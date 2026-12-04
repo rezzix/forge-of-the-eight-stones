@@ -153,8 +153,10 @@ func _process(delta: float) -> void:
 		])
 	else:
 		pet_lines.append("Wolf: wild in the Forest  ·  press E near it to tame it")
-	if game.baby_dragon_hatched:
-		pet_lines.append("Baby Dragon: following  ·  lights up dark caves")
+	if game.riding_dragon:
+		pet_lines.append("Baby Dragon: carrying you  ·  Space up · Shift down · Y dismount")
+	elif game.baby_dragon_hatched:
+		pet_lines.append("Baby Dragon: following  ·  Y to ride  ·  lights up dark caves")
 	elif game.count_item("dragon_egg") > 0:
 		pet_lines.append("Dragon Egg: take it to the Sky Village nest")
 	if game.count_item("torch") > 0:
@@ -1206,7 +1208,7 @@ func _build_pause() -> void:
 	margin.add_child(box)
 	box.add_child(_label("PAUSED", 28, Color(1.0, 0.82, 0.42)))
 	box.add_child(_label(
-		"WASD move · Shift run · Space jump\nLeft click use · 1/2/3 hands · E interact\nF eat · H heal · G speed · V kick · R torch · K/L wolf\nT teleport",
+		"WASD move · Shift run · Space jump\nLeft click use · 1/2/3 hands · E interact\nF eat · H heal · G speed · V kick · R torch · Y ride · K/L wolf\nT teleport",
 		13, Color(0.78, 0.83, 0.92)
 	))
 

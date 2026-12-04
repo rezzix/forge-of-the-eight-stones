@@ -1372,6 +1372,24 @@ func _ready() -> void:
 	_check(game.pet_dragon != null
 		and game.pet_dragon.global_position.distance_to(game.player.global_position) < 20.0,
 		"the baby dragon follows you")
+
+	game.toggle_dragon_ride()
+	_check(game.riding_dragon and game.player.mounted,
+		"you can ride the baby dragon")
+	_check(game.pet_dragon.riding, "the baby dragon carries you")
+	_check(game.current_prompt().contains("RIDING"),
+		"the baby dragon shows its flying controls")
+	var flight_start: float = game.player.global_position.y
+	Input.action_press("jump")
+	for i in 12:
+		await get_tree().physics_frame
+	Input.action_release("jump")
+	_check(game.player.global_position.y > flight_start + 0.2,
+		"the baby dragon flies upward")
+	game.toggle_dragon_ride()
+	_check(not game.riding_dragon and not game.player.mounted,
+		"you can hop off the baby dragon")
+
 	game.leave_sky()
 	_check(game.in_final, "the Sky Portal returns to the final arena")
 	game.leave_final()
