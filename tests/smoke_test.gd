@@ -539,6 +539,17 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_check(game.player.is_on_floor(), "the carved cave river bed is solid")
 
+	var coal_ore = null
+	for candidate in get_tree().get_nodes_in_group("ore"):
+		if String(candidate.ore_type) == "coal":
+			coal_ore = candidate
+			break
+	_check(coal_ore != null, "the cave has coal ore")
+	if coal_ore != null:
+		var coal_before: int = game.count_item("coal")
+		coal_ore.hit(100.0)
+		_check(game.count_item("coal") > coal_before, "coal ore drops coal")
+
 	var shares := {}
 	for biome in game.UNDERGROUND_BIOMES:
 		shares[String(biome["id"])] = int(biome["share"])
@@ -1043,6 +1054,22 @@ func _ready() -> void:
 	game.hunger = 20.0
 	game.eat_food()
 	_check(game.hunger > 50.0, "cooked meat fills the food bar")
+
+	game.add_item("coal", 1)
+	game.add_item("wood", 1)
+	var torch_index := -1
+	for i in game.COOKING_RECIPES.size():
+		if String(game.COOKING_RECIPES[i]["id"]) == "torch":
+			torch_index = i
+	_check(torch_index >= 0, "the campfire can make a torch")
+	if torch_index >= 0:
+		game.cook(torch_index)
+		_check(game.count_item("torch") == 1, "coal and wood make a torch")
+		game.toggle_torch()
+		_check(game.torch_on and game.player.torch.visible, "the torch lights up")
+		game.toggle_torch()
+		_check(not game.torch_on and not game.player.torch.visible,
+			"the torch can be put away")
 
 	# --- farming ------------------------------------------------------------
 	game.player.global_position = game.FARM_PLOTS[0] + Vector3(0, 1.2, 1)

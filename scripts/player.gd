@@ -35,6 +35,9 @@ var shield: Node3D
 var bow: Node3D
 var holder_left: Node3D
 var holder_right: Node3D
+var torch: Node3D
+var torch_light: OmniLight3D
+var torch_on := false
 
 # 0 = sword in the right hand, 1 = pickaxe in the left, 2 = shield in the left.
 var active_hand := 0
@@ -70,6 +73,7 @@ func _ready() -> void:
 	leg_pivots = [$Visuals/LegPivotLeft, $Visuals/LegPivotRight]
 	arm_pivots = [$Visuals/ArmPivotLeft, $Visuals/ArmPivotRight]
 	_build_bow()
+	_build_torch()
 	_build_armour_meshes()
 	_update_hands()
 
@@ -104,6 +108,8 @@ func _physics_process(delta: float) -> void:
 	_update_focus()
 	_handle_swing(delta)
 	_animate(delta)
+	if torch_on and torch_light != null:
+		torch_light.light_energy = 2.2 + sin(Time.get_ticks_msec() * 0.011) * 0.25
 
 
 ## A short kick for hunting animals without a weapon.
@@ -332,6 +338,41 @@ func clear_drawn_weapon() -> void:
 # --------------------------------------------------------------- ARMOUR ---
 ## Simple boxes sitting on the head, chest and legs. They move with the legs
 ## because the pants and boots are children of the leg pivots.
+func set_torch(value: bool) -> void:
+	torch_on = value
+	if torch != null:
+		torch.visible = value
+
+
+func _build_torch() -> void:
+	torch = Node3D.new()
+	torch.position = Vector3(0.58, 1.18, -0.08)
+	torch.rotation.z = -0.22
+	visuals.add_child(torch)
+
+	var stick := Shapes.cube_node(Vector3(0.09, 0.82, 0.09),
+		Shapes.material(Color(0.4, 0.23, 0.12)))
+	stick.position.y = 0.4
+	torch.add_child(stick)
+	var band := Shapes.cube_node(Vector3(0.13, 0.12, 0.13),
+		Shapes.material(Color(0.65, 0.45, 0.2), true))
+	band.position.y = 0.74
+	torch.add_child(band)
+	var flame := MeshInstance3D.new()
+	flame.mesh = Shapes.octahedron(0.16, 0.42)
+	flame.material_override = Shapes.material(Color(1.0, 0.56, 0.12), true)
+	flame.position.y = 0.96
+	torch.add_child(flame)
+
+	torch_light = OmniLight3D.new()
+	torch_light.light_color = Color(1.0, 0.66, 0.32)
+	torch_light.light_energy = 2.2
+	torch_light.omni_range = 15.0
+	torch_light.position.y = 0.98
+	torch.add_child(torch_light)
+	torch.visible = false
+
+
 func _build_armour_meshes() -> void:
 	var gray := Color(0.8, 0.8, 0.85)
 

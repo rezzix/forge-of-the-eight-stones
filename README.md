@@ -296,9 +296,14 @@ There is a **campfire** just outside the Forge ring. Walk up and press **E**:
 | 3 wheat | **Bread**: +80 food |
 | 3 carrots | **Carrot soup**: +65 food and +10 health |
 | 3 berries | **Berry jam**: +55 food and +10 health |
+| 1 coal + 1 wood | **Torch**: carry it to light dark caves (press **R**) |
 
 Warm food is the best food on the island. **If you kill an animal with a
 Fire-stone weapon, it drops cooked meat right away.**
+
+**Coal** comes from black coal ore in the cave. A torch is not used up — press
+**R** to light it or put it away. Its warm light makes the underground much
+easier to explore.
 
 ### Farming and fishing
 
@@ -393,8 +398,8 @@ The board marks it **✓ DONE** afterwards.
 
 The Savanna village now has a **Village Market** stall with **Nora the Market
 Keeper**. Press **E** at the stall to buy seeds and bread, or sell eggs, milk,
-wool, wheat and carrots for coins. It is the best way to turn your farm into
-pocket money.
+wool, wheat and carrots for coins. It also sells **coal** and a ready-made
+**torch**. It is the best way to turn your farm into pocket money.
 
 The **Museum** is a short walk away. It has a **fish tank** with four swimming
 fish and six glowing display pedestals: **fish, copper, iron, uranium, Sky
@@ -479,8 +484,8 @@ The underground is a round pizza of **four connected cave biomes**:
 - **Ice Cave:** glowing blue crystals and tough crystal monsters.
 - The **borders between the four caves are random and wavy**, not straight lines.
   Their shares are still roughly 40 / 30 / 15 / 15, and every cave is filled
-  with random rocks, **little rock mountains**, hanging **stalactites** and
-  glowing crystal clusters.
+  with random rocks, **black coal ore**, **little rock mountains**, hanging
+  **stalactites** and glowing crystal clusters.
 - The **floor is bumpy**, with rolling hills, dips, extra rounded bumps and real
   collision. The entrance, temples and vaults sit on flat patches, so nothing
   floats.
@@ -567,6 +572,7 @@ The game starts on the Plains, a few steps from the Forge.
 | **!** (or **I**) | Open your bag |
 | **1 / 2 / 3** | Hold the sword (or bow) / pickaxe / shield |
 | **F** | Eat the best food you have |
+| **R** | Light or put away your torch |
 | **H** | Drink a healing potion |
 | **G** | Drink a speed potion |
 | **K** | Tell your wolf to stay / follow |
@@ -693,7 +699,7 @@ teleporting, drawn armour, the wandering trader and his shop, the Village
 Market, the Museum and its fish tank, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
 underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
-and waterfalls, random formations, uranium gear,
+and waterfalls, **coal ore and the craftable torch**, random formations, uranium gear,
 both underground bosses, the final Guardian and ending, the final-arena Sky
 Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,

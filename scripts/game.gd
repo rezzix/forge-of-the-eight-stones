@@ -103,6 +103,9 @@ const MARKET_OFFERS := [
 	{"kind": "sell", "item": "wool", "amount": 2, "coins": 40},
 	{"kind": "sell", "item": "wheat", "amount": 5, "coins": 25},
 	{"kind": "sell", "item": "carrot", "amount": 5, "coins": 25},
+	{"kind": "buy", "item": "coal", "amount": 3, "coins": 18},
+	{"kind": "buy", "item": "torch", "amount": 1, "coins": 25},
+	{"kind": "sell", "item": "coal", "amount": 5, "coins": 20},
 ]
 const MUSEUM_ITEMS := ["fish", "copper", "iron", "uranium", "sky_crystal", "hardwood"]
 const CAMPFIRE_POS := Vector3(11, 0, 11)
@@ -148,6 +151,9 @@ const COOKING_RECIPES := [
 		"desc": "Bread: +80 food"},
 	{"id": "carrot_soup", "name": "Carrot Soup", "need": "carrot", "amount": 3,
 		"desc": "Carrot soup: +65 food and +10 health"},
+	{"id": "torch", "name": "Torch", "need": "coal", "amount": 1,
+		"extra": "wood", "extra_amount": 1, "verb": "Made",
+		"desc": "Carry it to light dark caves. Press R."},
 ]
 const VILLAGE_QUESTS := [
 	{"id": "village_fire", "name": "Stock the village fire",
@@ -347,6 +353,7 @@ var near_cave_entrance := false
 var near_cave_exit := false
 var in_cave := false
 var cave_bumps: Array = []
+var torch_on := false
 var in_thunder := false
 var in_poison := false
 var near_thunder_entrance := false
@@ -430,6 +437,7 @@ func _setup_input() -> void:
 		"wolf_stay": KEY_K,
 		"wolf_attack": KEY_L,
 		"kick": KEY_V,
+		"torch": KEY_R,
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -1780,6 +1788,7 @@ func _build_cave() -> void:
 	_build_underground_treasures(cave)
 	_scatter_cave_formations(cave)
 	_scatter_cave_variety(cave)
+	_spawn_cave_coal(cave)
 	_build_cave_river(cave)
 
 	# The way back up, right where you climb down.
@@ -1811,6 +1820,39 @@ func _build_cave() -> void:
 		CAVE_ORIGIN + Vector3(CAVE_ARRIVAL.x, arrival_h + 4.2, CAVE_ARRIVAL.z),
 		Color(0.8, 0.85, 0.95), 40.0
 	)
+
+
+func _spawn_cave_coal(cave: Node3D) -> void:
+	# Coal is found in the dark underground. Break it for fuel and torches.
+	var fixed_spots := [
+		Vector2(220, 260), Vector2(320, 320),
+		Vector2(180, 380), Vector2(420, 250),
+	]
+	for spot in fixed_spots:
+		_add_cave_coal(cave, spot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9317
+	for i in 14:
+		var angle := rng.randf_range(0.0, TAU)
+		var distance := rng.randf_range(120.0, 1050.0)
+		var spot := Vector2(cos(angle) * distance, sin(angle) * distance)
+		var too_close := false
+		for flat_spot in CAVE_FLAT_SPOTS:
+			if spot.distance_to(flat_spot) < 45.0:
+				too_close = true
+				break
+		if too_close:
+			continue
+		_add_cave_coal(cave, spot)
+
+
+func _add_cave_coal(cave: Node3D, spot: Vector2) -> void:
+	var ore = ORE_SCENE.instantiate()
+	ore.ore_type = "coal"
+	ore.game = self
+	ore.position = Vector3(spot.x, _cave_floor_height(spot.x, spot.y), spot.y)
+	ore.rotation.y = randf_range(0.0, TAU)
+	cave.add_child(ore)
 
 
 func _build_cave_river(cave: Node3D) -> void:
@@ -5034,6 +5076,9 @@ func _process(delta: float) -> void:
 		elif near_cave_exit:
 			leave_cave()
 
+	if Input.is_action_just_pressed("torch") and (hud == null or not hud.menu_open()):
+		toggle_torch()
+
 	if Input.is_action_just_pressed("teleport"):
 		teleport_to_forge()
 
@@ -5153,6 +5198,20 @@ func shoot_arrow(origin: Vector3, direction: Vector3, damage: float) -> void:
 	add_child(arrow)
 	arrow.global_position = origin
 	arrow.look_at(origin + direction.normalized() * 2.0, Vector3.UP)
+
+
+func toggle_torch() -> void:
+	if count_item("torch") <= 0:
+		_log("You need a torch. Make one at the campfire: 1 coal + 1 wood.")
+		return
+	torch_on = not torch_on
+	if player != null:
+		player.set_torch(torch_on)
+	play_sound("coin")
+	if torch_on:
+		_log("Torch lit. Press R to put it away.")
+	else:
+		_log("Torch put away. Press R to light it.")
 
 
 func teleport_to_forge() -> void:
@@ -5326,19 +5385,44 @@ func _open_treasure_visual(treasure: Dictionary) -> void:
 		(marker as Node3D).visible = false
 
 
+func cooking_can_make(recipe: Dictionary) -> bool:
+	if count_item(String(recipe["need"])) < int(recipe["amount"]):
+		return false
+	if recipe.has("extra"):
+		if count_item(String(recipe["extra"])) < int(recipe.get("extra_amount", 1)):
+			return false
+	return true
+
+
+func cooking_need_text(recipe: Dictionary) -> String:
+	var text := "%d %s" % [
+		int(recipe["amount"]), item_label(String(recipe["need"])).to_lower()
+	]
+	if recipe.has("extra"):
+		text += " + %d %s" % [
+			int(recipe.get("extra_amount", 1)),
+			item_label(String(recipe["extra"])).to_lower()
+		]
+	return text
+
+
 func cook(index: int) -> void:
 	if index < 0 or index >= COOKING_RECIPES.size():
 		return
 	var recipe: Dictionary = COOKING_RECIPES[index]
-	if count_item(String(recipe["need"])) < int(recipe["amount"]):
-		_log("You need %d %s for that." % [
-			int(recipe["amount"]), item_label(String(recipe["need"])).to_lower()
-		])
+	if not cooking_can_make(recipe):
+		_log("You need %s for that." % cooking_need_text(recipe))
 		return
 	remove_item(String(recipe["need"]), int(recipe["amount"]))
+	if recipe.has("extra"):
+		remove_item(String(recipe["extra"]), int(recipe.get("extra_amount", 1)))
 	add_item(String(recipe["id"]), 1)
-	play_sound("eat")
-	_log("Cooked %s. %s" % [String(recipe["name"]).to_lower(), String(recipe["desc"])])
+	play_sound("coin" if String(recipe["id"]) == "torch" else "eat")
+	_log("%s %s. %s" % [
+		String(recipe.get("verb", "Cooked")),
+		String(recipe["name"]).to_lower(),
+		String(recipe["desc"])
+	])
 	if hud != null:
 		hud.refresh_cooking()
 
@@ -5486,6 +5570,8 @@ func item_label(item: String) -> String:
 		"hardwood": return "Hardwood"
 		"copper": return "Copper"
 		"iron": return "Iron"
+		"coal": return "Coal"
+		"torch": return "Torch"
 		"wheat": return "Wheat"
 		"carrot": return "Carrot"
 		"wheat_seed": return "Wheat Seeds"
@@ -5522,6 +5608,8 @@ func item_color(item: String) -> Color:
 		"wood": return Color(0.72, 0.47, 0.24)
 		"hardwood": return Color(0.55, 0.34, 0.18)
 		"copper": return Color(0.95, 0.62, 0.34)
+		"coal": return Color(0.16, 0.16, 0.18)
+		"torch": return Color(1.0, 0.6, 0.2)
 		"wheat": return Color(0.95, 0.82, 0.3)
 		"carrot": return Color(0.95, 0.48, 0.16)
 		"wheat_seed": return Color(0.8, 0.7, 0.3)
@@ -6233,6 +6321,7 @@ func save_game() -> void:
 		"final_boss_defeated": final_boss_defeated,
 		"sky_dragon_defeated": sky_dragon_defeated,
 		"baby_dragon_hatched": baby_dragon_hatched,
+		"torch_on": torch_on,
 		"ending_seen": ending_seen,
 		"farm": farm_state,
 		"treasures_found": treasures_found,
@@ -6290,6 +6379,7 @@ func load_game() -> bool:
 	final_boss_defeated = bool(data.get("final_boss_defeated", false))
 	sky_dragon_defeated = bool(data.get("sky_dragon_defeated", false))
 	baby_dragon_hatched = bool(data.get("baby_dragon_hatched", false))
+	torch_on = bool(data.get("torch_on", false))
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
 	var saved_farm = data.get("farm", [])
@@ -6389,6 +6479,9 @@ func load_game() -> bool:
 		add_item("dragon_egg", 1)
 	if baby_dragon_hatched:
 		_spawn_baby_dragon()
+	torch_on = torch_on and count_item("torch") > 0
+	if player != null:
+		player.set_torch(torch_on)
 	_refresh_sky_village_state()
 	return true
 

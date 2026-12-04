@@ -120,10 +120,10 @@ func _process(delta: float) -> void:
 	]
 	time_label.text = "%s   ·   %s" % [game.clock_text(), game.weather_name()]
 	coins_label.text = "Coins: %d" % game.coins
-	resources_label.text = "Stone %d · Wood %d · Hardwood %d · Copper %d · Iron %d · Uranium %d · Sky %d" % [
+	resources_label.text = "Stone %d · Wood %d · Hardwood %d · Copper %d · Iron %d · Coal %d · Uranium %d · Sky %d" % [
 		game.count_item("stone"), game.count_item("wood"), game.count_item("hardwood"),
-		game.count_item("copper"), game.count_item("iron"), game.count_item("uranium"),
-		game.count_item("sky_crystal"),
+		game.count_item("copper"), game.count_item("iron"), game.count_item("coal"),
+		game.count_item("uranium"), game.count_item("sky_crystal"),
 	]
 	stones_label.text = "Magic stones %d/%d   ·   Temples %d/%d" % [
 		game.stone_count(), WorldData.TEMPLE_COUNT,
@@ -152,6 +152,8 @@ func _process(delta: float) -> void:
 		pet_lines.append("Baby Dragon: following  ·  lights up dark caves")
 	elif game.count_item("dragon_egg") > 0:
 		pet_lines.append("Dragon Egg: take it to the Sky Village nest")
+	if game.count_item("torch") > 0:
+		pet_lines.append("Torch: %s  ·  R to toggle" % ("lit" if game.torch_on else "ready"))
 	pet_label.text = "\n".join(pet_lines)
 
 	if game.player != null:
@@ -1162,12 +1164,11 @@ func refresh_cooking() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_NONE
-		button.text = "  %s   —   %d %s   →   %s" % [
-			String(recipe["name"]), int(recipe["amount"]),
-			game.item_label(String(recipe["need"])).to_lower(),
+		button.text = "  %s   —   %s   →   %s" % [
+			String(recipe["name"]), game.cooking_need_text(recipe),
 			String(recipe["desc"]),
 		]
-		button.disabled = game.count_item(String(recipe["need"])) < int(recipe["amount"])
+		button.disabled = not game.cooking_can_make(recipe)
 		var index: int = i
 		button.pressed.connect(func() -> void: game.cook(index))
 		cooking_list.add_child(button)
@@ -1198,7 +1199,7 @@ func _build_pause() -> void:
 	margin.add_child(box)
 	box.add_child(_label("PAUSED", 28, Color(1.0, 0.82, 0.42)))
 	box.add_child(_label(
-		"WASD move · Shift run · Space jump\nLeft click use · 1/2/3 hands · E interact\nF eat · H heal · G speed · V kick · K/L wolf\nT teleport",
+		"WASD move · Shift run · Space jump\nLeft click use · 1/2/3 hands · E interact\nF eat · H heal · G speed · V kick · R torch · K/L wolf\nT teleport",
 		13, Color(0.78, 0.83, 0.92)
 	))
 

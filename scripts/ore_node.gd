@@ -7,7 +7,7 @@ extends StaticBody3D
 ##  never runs out of things to mine.
 ## ============================================================================
 
-@export_enum("stone", "copper", "iron", "wood", "uranium", "sky_crystal") var ore_type := "stone"
+@export_enum("stone", "copper", "iron", "wood", "coal", "uranium", "sky_crystal") var ore_type := "stone"
 
 var game                      ## set by game.gd
 var hp := 4.0
@@ -43,6 +43,11 @@ const ORE_DATA := {
 		"name": "Wood", "hp": 3.0, "amount": 4, "respawn": 10.0,
 		"color": Color(0.55, 0.36, 0.2), "glow": Color(0, 0, 0),
 		"spark": Color(1.0, 0.78, 0.45),
+	},
+	"coal": {
+		"name": "Coal", "hp": 5.0, "amount": 2, "respawn": 20.0,
+		"color": Color(0.12, 0.12, 0.14), "glow": Color(0.35, 0.14, 0.03),
+		"spark": Color(1.0, 0.58, 0.2),
 	},
 	"uranium": {
 		"name": "Uranium", "hp": 14.0, "amount": 1, "respawn": 60.0,
