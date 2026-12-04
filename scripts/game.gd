@@ -22,6 +22,7 @@ const ARROW_SCRIPT = preload("res://scripts/arrow.gd")
 const VILLAGER_SCRIPT = preload("res://scripts/villager.gd")
 const TREE_SCRIPT = preload("res://scripts/tree.gd")
 const FARM_ANIMAL_SCRIPT = preload("res://scripts/farm_animal.gd")
+const PET_DRAGON_SCRIPT = preload("res://scripts/pet_dragon.gd")
 
 
 
@@ -90,6 +91,20 @@ const TRADER_OFFERS := [
 ]
 
 const QUEST_BOARD_POS := Vector3(707, 0, -294)
+const MARKET_POS := Vector3(760, 0, -220)
+const MUSEUM_POS := Vector3(850, 0, -280)
+const MARKET_OFFERS := [
+	{"kind": "buy", "item": "wheat_seed", "amount": 2, "coins": 10},
+	{"kind": "buy", "item": "carrot_seed", "amount": 2, "coins": 10},
+	{"kind": "buy", "item": "bread", "amount": 1, "coins": 12},
+	{"kind": "buy", "item": "egg", "amount": 1, "coins": 15},
+	{"kind": "sell", "item": "egg", "amount": 3, "coins": 30},
+	{"kind": "sell", "item": "milk", "amount": 2, "coins": 35},
+	{"kind": "sell", "item": "wool", "amount": 2, "coins": 40},
+	{"kind": "sell", "item": "wheat", "amount": 5, "coins": 25},
+	{"kind": "sell", "item": "carrot", "amount": 5, "coins": 25},
+]
+const MUSEUM_ITEMS := ["fish", "copper", "iron", "uranium", "sky_crystal", "hardwood"]
 const CAMPFIRE_POS := Vector3(11, 0, 11)
 const FARM_PLOTS := [
 	Vector3(20, 0, 20), Vector3(24, 0, 20),
@@ -114,11 +129,14 @@ const FINAL_PORTAL_POS := Vector3(0, 0, -24)
 const FINAL_ARENA_ORIGIN := Vector3(0, 110, 0)
 const FINAL_ARRIVAL := Vector3(0, 1.2, 20)
 const FINAL_EXIT_PAD := Vector3(0, 0, 26)
+const FINAL_SKY_PAD := Vector3(-14, 0, 18)
 const SKY_PORTAL_POS := Vector3(22, 0, -18)
 const SKY_ORIGIN := Vector3(0, 240, 0)
 const SKY_ARRIVAL := Vector3(0, 1.2, 18)
 const SKY_EXIT_PAD := Vector3(0, 0, 24)
 const SKY_DRAGON_POS := Vector3(0, 0, -55)
+const SKY_VILLAGE_CENTER := Vector3(45, 0, 0)
+const SKY_NEST_POS := Vector3(45, 0, 14)
 const COOKING_RECIPES := [
 	{"id": "cooked_meat", "name": "Cooked Meat", "need": "meat", "amount": 1,
 		"desc": "Cooked meat: +70 food"},
@@ -180,6 +198,14 @@ const UNDERGROUND_BIOMES := [
 
 ## Where the Thunder Temple and the other underground landmarks sit.
 const UNDERGROUND_BOUNDARY_DEGREES := [0.0, 144.0, 252.0, 306.0, 360.0]
+const CAVE_RIVER_PATH := [
+	Vector2(300, 650), Vector2(430, 590), Vector2(570, 620),
+	Vector2(710, 560), Vector2(850, 470),
+]
+const CAVE_RIVER_WIDTH := 6.0
+const CAVE_RIVER_CARVE_WIDTH := 16.0
+const CAVE_RIVER_WATERFALLS := [Vector2(430, 590), Vector2(710, 560)]
+const CAVE_RIVER_BRIDGES := [Vector2(570, 620)]
 const CAVE_FLAT_SPOTS := [
 	Vector2(120, 130), Vector2(120, 150),
 	Vector2(-700, 200), Vector2(100, -750), Vector2(650, -330),
@@ -261,6 +287,14 @@ var trader: Node3D = null
 var wolf: Node3D = null
 var wolf_tamed := false
 var near_trader := false
+var near_market := false
+var near_museum := false
+var active_shop := "trader"
+var market_keeper: Node3D = null
+var museum_donated: Dictionary = {}
+var museum_displays: Dictionary = {}
+var museum_tank_fish: Array = []
+var museum_trophy: Node3D = null
 var near_wolf := false
 var near_tamed_wolf := false
 var near_quest_board := false
@@ -275,6 +309,9 @@ var in_final := false
 var breath := 100.0
 var near_final_portal := false
 var near_final_exit := false
+var near_final_sky_portal := false
+var final_sky_portal_light: OmniLight3D
+var sky_return_final := false
 var final_portal_light: OmniLight3D
 var final_boss_node: Node3D = null
 var final_boss_defeated := false
@@ -282,9 +319,15 @@ var ending_seen := false
 var in_sky := false
 var near_sky_portal := false
 var near_sky_exit := false
+var near_sky_nest := false
 var sky_portal_light: OmniLight3D
 var sky_dragon: Node3D = null
 var sky_dragon_defeated := false
+var baby_dragon_hatched := false
+var pet_dragon: Node3D = null
+var sky_elder = null
+var sky_nest_egg: Node3D = null
+var sky_beacon_light: OmniLight3D
 var near_villager = null
 var farm_state: Array = []
 var farm_animals: Array = []
@@ -506,6 +549,10 @@ func _build_world() -> void:
 	_build_final_arena()
 	_build_sky_portal()
 	_build_sky_islands()
+	_build_village()
+	_build_village_market()
+	_build_museum()
+	_build_sky_village()
 	_build_safe_zone()
 	_build_chests()
 	_build_bridges()
@@ -513,7 +560,6 @@ func _build_world() -> void:
 	_build_cave()
 	_build_dive()
 	_build_temples()
-	_build_village()
 	_scatter_trees()
 	_scatter_rocks()
 	_scatter_grass()
@@ -1127,6 +1173,39 @@ func _build_final_arena() -> void:
 		Color(0.75, 0.85, 1.0), 90.0
 	)
 
+	# The final trial opens its own Sky Portal once the Guardian falls.
+	var final_sky := Node3D.new()
+	final_sky.name = "FinalSkyPortal"
+	final_sky.position = FINAL_SKY_PAD
+	arena.add_child(final_sky)
+	var sky_disc := MeshInstance3D.new()
+	var sky_ring := CylinderMesh.new()
+	sky_ring.top_radius = 2.8
+	sky_ring.bottom_radius = 2.8
+	sky_ring.height = 0.12
+	sky_disc.mesh = sky_ring
+	sky_disc.material_override = _glow_material(Color(0.45, 0.9, 1.0), 1.9)
+	sky_disc.position.y = 0.07
+	final_sky.add_child(sky_disc)
+	for i in 6:
+		var crystal_angle := TAU * float(i) / 6.0
+		var sky_crystal := MeshInstance3D.new()
+		sky_crystal.mesh = Shapes.octahedron(0.28, 0.9)
+		sky_crystal.material_override = _glow_material(Color(0.45, 0.9, 1.0), 2.3)
+		sky_crystal.position = Vector3(cos(crystal_angle) * 2.2, 1.1, sin(crystal_angle) * 2.2)
+		final_sky.add_child(sky_crystal)
+	final_sky_portal_light = OmniLight3D.new()
+	final_sky_portal_light.light_color = Color(0.45, 0.9, 1.0)
+	final_sky_portal_light.light_energy = 0.5
+	final_sky_portal_light.omni_range = 15.0
+	final_sky_portal_light.position.y = 2.0
+	final_sky.add_child(final_sky_portal_light)
+	_add_world_label(
+		"SKY PORTAL",
+		FINAL_ARENA_ORIGIN + FINAL_SKY_PAD + Vector3(0, 3.8, 0),
+		Color(0.55, 0.9, 1.0), 70.0
+	)
+
 
 func _build_sky_portal() -> void:
 	var portal := Node3D.new()
@@ -1167,7 +1246,7 @@ func _build_sky_portal() -> void:
 
 func _build_sky_islands() -> void:
 	_sky_island(Vector3(0, 0, 0), 30.0, Color(0.55, 0.65, 0.75))
-	_sky_island(Vector3(45, 0, 0), 16.0, Color(0.45, 0.55, 0.68))
+	_sky_island(Vector3(45, 0, 0), 22.0, Color(0.45, 0.55, 0.68))
 	_sky_island(Vector3(-35, 0, -30), 14.0, Color(0.5, 0.58, 0.7))
 	_sky_island(SKY_DRAGON_POS, 18.0, Color(0.4, 0.5, 0.64))
 
@@ -1281,6 +1360,167 @@ func _sky_bridge(from: Vector3, to: Vector3, width: float) -> void:
 	body.add_child(shape)
 
 
+func _build_sky_village() -> void:
+	## A little village on the east sky island, with a nest for the dragon egg.
+	var village := Node3D.new()
+	village.name = "SkyVillage"
+	village.position = SKY_ORIGIN + SKY_VILLAGE_CENTER
+	village.add_to_group("sky_village")
+	add_child(village)
+
+	# A pale stone plaza where the sky bridge arrives.
+	var plaza := MeshInstance3D.new()
+	var plaza_disc := CylinderMesh.new()
+	plaza_disc.top_radius = 8.0
+	plaza_disc.bottom_radius = 8.0
+	plaza_disc.height = 0.1
+	plaza.mesh = plaza_disc
+	plaza.material_override = _material(Color(0.72, 0.8, 0.9))
+	plaza.position.y = 0.07
+	village.add_child(plaza)
+
+	var houses := [
+		[Vector3(-10, 0, -9), Color(0.92, 0.83, 0.62), Color(0.42, 0.28, 0.55)],
+		[Vector3(10, 0, -9), Color(0.78, 0.87, 0.96), Color(0.3, 0.32, 0.6)],
+		[Vector3(-10, 0, 9), Color(0.95, 0.8, 0.68), Color(0.52, 0.27, 0.34)],
+		[Vector3(10, 0, 9), Color(0.8, 0.92, 0.82), Color(0.26, 0.42, 0.56)],
+	]
+	for data in houses:
+		_sky_house(village, data[0], data[1], data[2])
+
+	# The cloud beacon in the middle of the plaza.
+	var beacon := Node3D.new()
+	beacon.position = Vector3(0, 0, -3)
+	village.add_child(beacon)
+	_add_box(beacon, Vector3(0, 2.1, 0), Vector3(0.45, 4.2, 0.45), Color(0.42, 0.55, 0.7))
+	var beacon_gem := MeshInstance3D.new()
+	beacon_gem.mesh = Shapes.octahedron(0.9, 2.4)
+	beacon_gem.material_override = _glow_material(Color(0.55, 0.95, 1.0), 2.2)
+	beacon_gem.position.y = 5.0
+	beacon.add_child(beacon_gem)
+	sky_beacon_light = OmniLight3D.new()
+	sky_beacon_light.light_color = Color(0.55, 0.95, 1.0)
+	sky_beacon_light.light_energy = 0.4
+	sky_beacon_light.omni_range = 18.0
+	sky_beacon_light.position.y = 5.0
+	beacon.add_child(sky_beacon_light)
+
+	# A small market stall. It is decoration for now; the villagers love it.
+	var stall := Node3D.new()
+	stall.position = Vector3(14, 0, 0)
+	village.add_child(stall)
+	_add_box(stall, Vector3(-2.1, 1.2, 0), Vector3(0.22, 2.4, 0.22), Color(0.42, 0.28, 0.15))
+	_add_box(stall, Vector3(2.1, 1.2, 0), Vector3(0.22, 2.4, 0.22), Color(0.42, 0.28, 0.15))
+	_add_box(stall, Vector3(0, 2.45, 0), Vector3(4.6, 0.18, 2.3), Color(0.92, 0.74, 0.38))
+	_add_box(stall, Vector3(0, 0.45, 0), Vector3(3.0, 0.85, 1.5), Color(0.5, 0.32, 0.18))
+
+	# The nest at the edge of the village.
+	var nest := Node3D.new()
+	nest.name = "DragonNest"
+	nest.position = Vector3(0, 0, 14)
+	nest.add_to_group("sky_nest")
+	village.add_child(nest)
+	var nest_disc := MeshInstance3D.new()
+	var nest_cylinder := CylinderMesh.new()
+	nest_cylinder.top_radius = 2.3
+	nest_cylinder.bottom_radius = 2.3
+	nest_cylinder.height = 0.35
+	nest_disc.mesh = nest_cylinder
+	nest_disc.material_override = _material(Color(0.44, 0.3, 0.18))
+	nest_disc.position.y = 0.18
+	nest.add_child(nest_disc)
+	for i in 10:
+		var twig_angle := TAU * float(i) / 10.0
+		_add_box(
+			nest,
+			Vector3(cos(twig_angle) * 2.0, 0.42, sin(twig_angle) * 2.0),
+			Vector3(0.35, 0.18, 0.35),
+			Color(0.3, 0.2, 0.12)
+		)
+
+	sky_nest_egg = Node3D.new()
+	sky_nest_egg.position = Vector3(0, 0.85, 0)
+	nest.add_child(sky_nest_egg)
+	var egg_mesh := MeshInstance3D.new()
+	egg_mesh.mesh = Shapes.octahedron(0.45, 0.9)
+	egg_mesh.material_override = _glow_material(Color(0.55, 0.95, 1.0), 2.0)
+	sky_nest_egg.add_child(egg_mesh)
+	var egg_light := OmniLight3D.new()
+	egg_light.light_color = Color(0.5, 0.9, 1.0)
+	egg_light.light_energy = 0.6
+	egg_light.omni_range = 6.0
+	sky_nest_egg.add_child(egg_light)
+	sky_nest_egg.visible = false
+
+	# A wooden sign at the entrance.
+	var sign_node := Node3D.new()
+	sign_node.position = Vector3(-16, 0, -4)
+	village.add_child(sign_node)
+	_add_box(sign_node, Vector3(0, 1.6, 0), Vector3(0.2, 3.2, 0.2), Color(0.4, 0.28, 0.16))
+	_add_box(sign_node, Vector3(0, 3.1, 0), Vector3(4.0, 1.1, 0.2), Color(0.62, 0.45, 0.25))
+
+	_add_world_label(
+		"SKY VILLAGE",
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 6.2, -2),
+		Color(0.65, 0.95, 1.0), 90.0
+	)
+
+	_add_villager(
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(-6, 0, 2),
+		"Nia the Cloud Keeper", Color(0.4, 0.65, 0.85),
+		[
+			"Welcome to Sky Village! The clouds hold us up.",
+			"The Sky Dragon lives past the temple. It is huge!",
+			"Our cloud beacon went dark when the dragon came.",
+		]
+	)
+	_add_villager(
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(7, 0, 2),
+		"Pip the Sky Baker", Color(0.9, 0.7, 0.45),
+		[
+			"I bake cloud buns every morning. They taste like air!",
+			"Sky crystals sparkle even in the daytime.",
+			"If you find a dragon egg, keep it warm.",
+		]
+	)
+	sky_elder = _add_villager(
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 0, 5),
+		"Elder Sol", Color(0.55, 0.45, 0.75),
+		[
+			"The Sky Dragon guards the temple to the north.",
+			"Beat it, and the cloud beacon will shine again.",
+		]
+	)
+	_refresh_sky_elder_lines()
+
+
+func _sky_house(parent: Node3D, pos: Vector3, wall_color: Color, roof_color: Color) -> void:
+	var house := Node3D.new()
+	house.position = pos
+	house.add_to_group("sky_house")
+	parent.add_child(house)
+
+	_add_box(house, Vector3(0, 1.6, 0), Vector3(4.4, 3.2, 4.4), wall_color)
+	var roof := MeshInstance3D.new()
+	roof.mesh = Shapes.pyramid(6.4, 2.6)
+	roof.material_override = _material(roof_color)
+	roof.position.y = 3.2
+	house.add_child(roof)
+	_add_box(house, Vector3(0, 0.8, -2.23), Vector3(1.1, 1.6, 0.08), Color(0.3, 0.2, 0.14))
+	for x in [-1.4, 1.4]:
+		_add_box(house, Vector3(x, 1.9, -2.23), Vector3(0.7, 0.8, 0.06), Color(0.65, 0.9, 1.0))
+	_add_box(house, Vector3(1.5, 4.4, 0.8), Vector3(0.45, 1.8, 0.45), Color(0.45, 0.3, 0.2))
+
+	var body := StaticBody3D.new()
+	body.position = Vector3(0, 1.6, 0)
+	house.add_child(body)
+	var collision := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(4.4, 3.2, 4.4)
+	collision.shape = box_shape
+	body.add_child(collision)
+
+
 func _build_safe_zone() -> void:
 	# A glowing ring on the ground marks the border of the safe circle.
 	var ring := MeshInstance3D.new()
@@ -1364,10 +1604,37 @@ func _cave_floor_height(x: float, z: float) -> float:
 	height += sin(x * 0.047 - z * 0.039) * 0.55
 	height += cos(x * 0.091 + z * 0.073) * 0.3
 	height += _cave_bump_height(x, z)
+	height -= _cave_river_carve(x, z)
 	for spot in CAVE_FLAT_SPOTS:
 		var distance := Vector2(x, z).distance_to(spot)
 		height *= smoothstep(30.0, 90.0, distance)
 	return height
+
+
+## Distance from a point to the winding cave river.
+func _cave_river_distance(x: float, z: float) -> float:
+	var point := Vector2(x, z)
+	var best := 100000.0
+	for i in range(CAVE_RIVER_PATH.size() - 1):
+		var start: Vector2 = CAVE_RIVER_PATH[i]
+		var finish: Vector2 = CAVE_RIVER_PATH[i + 1]
+		var segment := finish - start
+		var length_squared := segment.length_squared()
+		var t := 0.0
+		if length_squared > 0.001:
+			t = clampf((point - start).dot(segment) / length_squared, 0.0, 1.0)
+		var closest := start + segment * t
+		best = minf(best, point.distance_to(closest))
+	return best
+
+
+## The river digs a smooth trench into the bumpy floor.
+func _cave_river_carve(x: float, z: float) -> float:
+	var distance := _cave_river_distance(x, z)
+	if distance >= CAVE_RIVER_CARVE_WIDTH:
+		return 0.0
+	var t := 1.0 - distance / CAVE_RIVER_CARVE_WIDTH
+	return 2.8 * t * t * (3.0 - 2.0 * t)
 
 
 ## How tall the extra rounded bumps are at this spot.
@@ -1513,6 +1780,7 @@ func _build_cave() -> void:
 	_build_underground_treasures(cave)
 	_scatter_cave_formations(cave)
 	_scatter_cave_variety(cave)
+	_build_cave_river(cave)
 
 	# The way back up, right where you climb down.
 	var pad := MeshInstance3D.new()
@@ -1542,6 +1810,142 @@ func _build_cave() -> void:
 		"NORMAL CAVE",
 		CAVE_ORIGIN + Vector3(CAVE_ARRIVAL.x, arrival_h + 4.2, CAVE_ARRIVAL.z),
 		Color(0.8, 0.85, 0.95), 40.0
+	)
+
+
+func _build_cave_river(cave: Node3D) -> void:
+	# A winding stream in the Normal Cave, with two waterfalls and a bridge.
+	var root := Node3D.new()
+	root.name = "CaveRiver"
+	root.add_to_group("cave_river")
+	cave.add_child(root)
+
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.18, 0.5, 0.85, 0.7)
+	water_mat.roughness = 0.35
+	water_mat.emission_enabled = true
+	water_mat.emission = Color(0.08, 0.3, 0.55)
+	water_mat.emission_energy_multiplier = 0.5
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(CAVE_RIVER_PATH.size() - 1):
+		var start: Vector2 = CAVE_RIVER_PATH[i]
+		var finish: Vector2 = CAVE_RIVER_PATH[i + 1]
+		var tangent := (finish - start).normalized()
+		var side := Vector2(-tangent.y, tangent.x) * (CAVE_RIVER_WIDTH * 0.5)
+		var start_y := _cave_floor_height(start.x, start.y) + 0.45
+		var finish_y := _cave_floor_height(finish.x, finish.y) + 0.45
+		var a := Vector3(start.x - side.x, start_y, start.y - side.y)
+		var b := Vector3(start.x + side.x, start_y, start.y + side.y)
+		var c := Vector3(finish.x - side.x, finish_y, finish.y - side.y)
+		var d := Vector3(finish.x + side.x, finish_y, finish.y + side.y)
+		_plane_triangle(st, a, d, c)
+		_plane_triangle(st, a, b, d)
+	st.generate_normals()
+	var water := MeshInstance3D.new()
+	water.name = "CaveRiverWater"
+	water.mesh = st.commit()
+	water.material_override = water_mat
+	water.add_to_group("cave_water")
+	root.add_child(water)
+
+	# Waterfalls tumble from little rock ledges into the stream.
+	for i in CAVE_RIVER_WATERFALLS.size():
+		var spot: Vector2 = CAVE_RIVER_WATERFALLS[i]
+		var floor_y := _cave_floor_height(spot.x, spot.y)
+		var fall := Node3D.new()
+		fall.position = Vector3(spot.x, 0.0, spot.y)
+		fall.add_to_group("cave_waterfall")
+		root.add_child(fall)
+		_add_box(
+			fall,
+			Vector3(0, floor_y + 3.0, 0),
+			Vector3(7.0, 1.1, 5.0),
+			Color(0.22, 0.2, 0.24)
+		)
+		var sheet := MeshInstance3D.new()
+		var sheet_mesh := BoxMesh.new()
+		sheet_mesh.size = Vector3(4.6, 3.2, 0.28)
+		sheet.mesh = sheet_mesh
+		sheet.material_override = water_mat
+		sheet.position = Vector3(0, floor_y + 1.45, 0)
+		sheet.rotation.y = 0.35
+		sheet.add_to_group("cave_water")
+		fall.add_child(sheet)
+		var splash := MeshInstance3D.new()
+		var splash_mesh := CylinderMesh.new()
+		splash_mesh.top_radius = 3.0
+		splash_mesh.bottom_radius = 3.0
+		splash_mesh.height = 0.08
+		splash.mesh = splash_mesh
+		splash.material_override = water_mat
+		splash.position = Vector3(0, floor_y + 0.5, 0)
+		fall.add_child(splash)
+		_add_world_label(
+			"WATERFALL",
+			CAVE_ORIGIN + Vector3(spot.x, floor_y + 5.2, spot.y),
+			Color(0.55, 0.9, 1.0), 60.0
+		)
+
+	# A wooden bridge crosses the stream at one narrow bend.
+	for spot in CAVE_RIVER_BRIDGES:
+		var bridge_point: Vector2 = spot
+		var nearest_index := 0
+		var nearest_distance := 100000.0
+		for i in range(CAVE_RIVER_PATH.size() - 1):
+			var mid: Vector2 = (CAVE_RIVER_PATH[i] + CAVE_RIVER_PATH[i + 1]) * 0.5
+			var distance := bridge_point.distance_to(mid)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_index = i
+		var tangent: Vector2 = (CAVE_RIVER_PATH[nearest_index + 1] - CAVE_RIVER_PATH[nearest_index]).normalized()
+		var side := Vector2(-tangent.y, tangent.x)
+		var bank_a := _cave_floor_height(
+			bridge_point.x + side.x * 12.0, bridge_point.y + side.y * 12.0)
+		var bank_b := _cave_floor_height(
+			bridge_point.x - side.x * 12.0, bridge_point.y - side.y * 12.0)
+		var bridge_y := maxf(bank_a, bank_b) + 0.45
+		var bridge := StaticBody3D.new()
+		bridge.name = "CaveRiverBridge"
+		bridge.position = Vector3(bridge_point.x, bridge_y, bridge_point.y)
+		bridge.rotation.y = -atan2(side.y, side.x)
+		bridge.add_to_group("cave_bridge")
+		root.add_child(bridge)
+		var bridge_mesh := MeshInstance3D.new()
+		var bridge_box := BoxMesh.new()
+		bridge_box.size = Vector3(14.0, 0.35, 3.0)
+		bridge_mesh.mesh = bridge_box
+		bridge_mesh.material_override = _material(Color(0.42, 0.27, 0.14))
+		bridge.add_child(bridge_mesh)
+		var shape := CollisionShape3D.new()
+		var box_shape := BoxShape3D.new()
+		box_shape.size = Vector3(14.0, 0.35, 3.0)
+		shape.shape = box_shape
+		bridge.add_child(shape)
+		for rail_z in [-1.35, 1.35]:
+			_add_box(bridge, Vector3(0, 0.55, rail_z), Vector3(14.0, 0.12, 0.12),
+				Color(0.55, 0.36, 0.18))
+
+	# A soft blue glow so the river is easy to spot in the dark.
+	for spot in [CAVE_RIVER_PATH[1], CAVE_RIVER_PATH[3]]:
+		var river_light := OmniLight3D.new()
+		river_light.light_color = Color(0.45, 0.8, 1.0)
+		river_light.light_energy = 1.6
+		river_light.omni_range = 45.0
+		river_light.position = Vector3(spot.x, _cave_floor_height(spot.x, spot.y) + 3.0, spot.y)
+		cave.add_child(river_light)
+
+	_add_world_label(
+		"CRYSTAL RIVER",
+		CAVE_ORIGIN + Vector3(
+			CAVE_RIVER_PATH[0].x,
+			_cave_floor_height(CAVE_RIVER_PATH[0].x, CAVE_RIVER_PATH[0].y) + 4.5,
+			CAVE_RIVER_PATH[0].y
+		),
+		Color(0.55, 0.9, 1.0), 80.0
 	)
 
 
@@ -2793,10 +3197,11 @@ func sky_portal_open() -> bool:
 	return final_boss_defeated
 
 
-func enter_sky() -> void:
+func enter_sky(from_final: bool = false) -> void:
 	if not sky_portal_open():
 		_log("The Sky Portal is sealed. Beat the Eight-Stone Guardian first!")
 		return
+	sky_return_final = from_final
 	player.global_position = SKY_ORIGIN + SKY_ARRIVAL
 	player.velocity = Vector3.ZERO
 	in_sky = true
@@ -2810,6 +3215,13 @@ func enter_sky() -> void:
 
 
 func leave_sky() -> void:
+	if sky_return_final:
+		player.global_position = FINAL_ARENA_ORIGIN + FINAL_ARRIVAL
+		player.velocity = Vector3.ZERO
+		in_sky = false
+		in_final = true
+		_log("You return to the final trial.")
+		return
 	player.global_position = SKY_PORTAL_POS + Vector3(0, 1.2, 4.0)
 	player.velocity = Vector3.ZERO
 	in_sky = false
@@ -2847,11 +3259,56 @@ func _spawn_sky_dragon() -> void:
 func on_sky_boss_defeated() -> void:
 	sky_dragon_defeated = true
 	add_item("sky_crystal", 6)
+	add_item("dragon_egg", 1)
+	_refresh_sky_village_state()
 	save_game()
 	play_sound("quest")
-	_log("The Sky Dragon is defeated! DLC: Sky Islands complete!")
+	_log("The Sky Dragon is defeated! It dropped a glowing Dragon Egg!")
 	if hud != null:
 		hud.show_dlc_ending()
+
+
+func hatch_dragon_egg() -> void:
+	if baby_dragon_hatched:
+		_log("Your baby dragon is already hatched and happy.")
+		return
+	if not sky_dragon_defeated:
+		_log("The nest is cold. Beat the Sky Dragon first!")
+		return
+	if count_item("dragon_egg") <= 0:
+		# Catch up for an older save, or if the bag was full during the drop.
+		add_item("dragon_egg", 1)
+	if count_item("dragon_egg") <= 0:
+		_log("Your bag is full! Make room for the Dragon Egg.")
+		return
+	remove_item("dragon_egg", 1)
+	baby_dragon_hatched = true
+	_spawn_baby_dragon()
+	_refresh_sky_village_state()
+	save_game()
+	play_sound("quest")
+	_log("CRACK! The Dragon Egg hatches into a baby dragon! It will follow you.")
+	if hud != null:
+		hud.show_dragon_hatched()
+
+
+func _spawn_baby_dragon() -> void:
+	if pet_dragon != null and is_instance_valid(pet_dragon):
+		return
+	var dragon = PET_DRAGON_SCRIPT.new()
+	dragon.game = self
+	add_child(dragon)
+	pet_dragon = dragon
+	if player != null:
+		dragon.global_position = player.global_position + Vector3(2.0, 2.2, 2.0)
+
+
+func _refresh_sky_village_state() -> void:
+	_refresh_sky_elder_lines()
+	if sky_beacon_light != null:
+		sky_beacon_light.light_energy = 4.0 if sky_dragon_defeated else 0.4
+	if sky_nest_egg != null:
+		sky_nest_egg.visible = not baby_dragon_hatched and count_item("dragon_egg") > 0
 
 
 func final_portal_open() -> bool:
@@ -2914,7 +3371,7 @@ func on_final_boss_defeated() -> void:
 	ending_seen = true
 	save_game()
 	play_sound("quest")
-	_log("The Eight-Stone Guardian is defeated! The island is safe.")
+	_log("The Eight-Stone Guardian is defeated! A Sky Portal opens in the final arena!")
 	if hud != null:
 		hud.show_ending()
 
@@ -3339,7 +3796,7 @@ func _build_village() -> void:
 	])
 
 
-func _add_villager(pos: Vector3, villager_name: String, color: Color, lines: Array) -> void:
+func _add_villager(pos: Vector3, villager_name: String, color: Color, lines: Array) -> Node3D:
 	var villager = VILLAGER_SCRIPT.new()
 	villager.game = self
 	villager.villager_name = villager_name
@@ -3348,6 +3805,242 @@ func _add_villager(pos: Vector3, villager_name: String, color: Color, lines: Arr
 	villager.position = pos
 	add_child(villager)
 	villagers.append(villager)
+	return villager
+
+
+func _refresh_sky_elder_lines() -> void:
+	if sky_elder == null or not is_instance_valid(sky_elder):
+		return
+	if baby_dragon_hatched:
+		sky_elder.lines = [
+			"A baby dragon! It has already chosen you.",
+			"Keep it close. Its little light will guide you in the dark.",
+			"Sky Village is complete because of you.",
+		]
+	elif sky_dragon_defeated:
+		sky_elder.lines = [
+			"You beat the Sky Dragon! The cloud beacon is glowing again.",
+			"It dropped a Dragon Egg. Take it to the nest at the edge of the village.",
+			"Press E beside the nest to hatch your new friend.",
+		]
+	else:
+		sky_elder.lines = [
+			"The Sky Dragon guards the temple to the north.",
+			"Beat it, and the cloud beacon will shine again.",
+			"Sky crystals can hurt it. Bring your best weapon.",
+		]
+
+
+func _build_village_market() -> void:
+	var stall := Node3D.new()
+	stall.name = "VillageMarket"
+	stall.position = MARKET_POS
+	stall.add_to_group("village_market")
+	add_child(stall)
+
+	_add_box(stall, Vector3(0, 0.15, 0), Vector3(7.2, 0.3, 4.2), Color(0.48, 0.35, 0.24))
+	for x in [-3.2, 3.2]:
+		for z in [-1.7, 1.7]:
+			_add_box(stall, Vector3(x, 1.7, z), Vector3(0.22, 3.4, 0.22),
+				Color(0.4, 0.28, 0.16))
+	_add_box(stall, Vector3(0, 3.55, 0), Vector3(7.8, 0.22, 4.8),
+		Color(0.92, 0.72, 0.34))
+	_add_box(stall, Vector3(0, 0.9, 1.35), Vector3(6.2, 1.8, 1.2),
+		Color(0.56, 0.36, 0.2))
+	for x in [-2.2, 0.0, 2.2]:
+		_add_box(stall, Vector3(x, 1.95, 0.35), Vector3(0.7, 0.5, 0.55),
+			Color(0.85, 0.66, 0.32))
+
+	_add_world_label(
+		"VILLAGE MARKET",
+		MARKET_POS + Vector3(0, 5.2, 0),
+		Color(1.0, 0.82, 0.45), 65.0
+	)
+
+	market_keeper = VILLAGER_SCRIPT.new()
+	market_keeper.game = self
+	market_keeper.villager_name = "Nora the Market Keeper"
+	market_keeper.body_color = Color(0.82, 0.55, 0.35)
+	market_keeper.lines = [
+		"Fresh seeds, warm bread and a fair price for your eggs!",
+		"Bring me milk and wool and I will make it worth your while.",
+	]
+	market_keeper.position = MARKET_POS + Vector3(0, 0, 2.1)
+	add_child(market_keeper)
+	market_keeper.add_to_group("market_keeper")
+
+
+func _build_museum() -> void:
+	var museum := Node3D.new()
+	museum.name = "Museum"
+	museum.position = MUSEUM_POS
+	museum.add_to_group("museum")
+	add_child(museum)
+
+	var floor_mesh := _add_box(
+		museum, Vector3(0, 0.12, 0), Vector3(19.0, 0.24, 15.0),
+		Color(0.62, 0.58, 0.54)
+	)
+	floor_mesh.name = "MuseumFloor"
+	for x in [-8.0, 8.0]:
+		for z in [-6.0, 6.0]:
+			_add_box(museum, Vector3(x, 2.1, z), Vector3(1.1, 4.2, 1.1),
+				Color(0.78, 0.74, 0.66))
+	_add_box(museum, Vector3(0, 4.25, 0), Vector3(20.0, 0.3, 16.0),
+		Color(0.5, 0.38, 0.3))
+	for i in 3:
+		var roof := MeshInstance3D.new()
+		roof.mesh = Shapes.pyramid(7.0 - float(i) * 1.2, 1.8)
+		roof.material_override = _material(Color(0.45, 0.3, 0.28))
+		roof.position = Vector3(-6.0 + float(i) * 6.0, 4.4, 0)
+		museum.add_child(roof)
+
+	# The fish tank is the first thing you see.
+	var tank := Node3D.new()
+	tank.name = "FishTank"
+	tank.position = Vector3(-5.0, 0, 3.5)
+	tank.add_to_group("fish_tank")
+	museum.add_child(tank)
+	_add_box(tank, Vector3(0, 0.25, 0), Vector3(6.4, 0.5, 3.4), Color(0.3, 0.25, 0.22))
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.65, 0.88, 1.0, 0.2)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var glass_box := MeshInstance3D.new()
+	var glass_mesh := BoxMesh.new()
+	glass_mesh.size = Vector3(6.0, 3.0, 3.0)
+	glass_box.mesh = glass_mesh
+	glass_box.material_override = glass
+	glass_box.position.y = 1.75
+	tank.add_child(glass_box)
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.22, 0.55, 0.8, 0.55)
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.emission_enabled = true
+	water.emission = Color(0.08, 0.25, 0.4)
+	water.emission_energy_multiplier = 0.5
+	water.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var water_box := MeshInstance3D.new()
+	var water_mesh := BoxMesh.new()
+	water_mesh.size = Vector3(5.7, 2.3, 2.7)
+	water_box.mesh = water_mesh
+	water_box.material_override = water
+	water_box.position.y = 1.45
+	tank.add_child(water_box)
+	var fish_colors := [Color(0.95, 0.5, 0.25), Color(0.95, 0.85, 0.3),
+		Color(0.45, 0.85, 1.0), Color(0.95, 0.45, 0.75)]
+	for i in 4:
+		var fish := Node3D.new()
+		var body := Shapes.cube_node(Vector3(0.55, 0.26, 0.18),
+			Shapes.material(fish_colors[i]))
+		fish.add_child(body)
+		var tail := Shapes.cube_node(Vector3(0.22, 0.22, 0.08),
+			Shapes.material(fish_colors[i].darkened(0.2)))
+		tail.position = Vector3(0.35, 0, 0)
+		fish.add_child(tail)
+		fish.position = Vector3(-1.8 + float(i) * 1.1, 1.3 + float(i % 2) * 0.3, 0)
+		tank.add_child(fish)
+		museum_tank_fish.append({
+			"node": fish,
+			"base": fish.position,
+			"phase": float(i) * 1.7,
+		})
+	_add_world_label(
+		"FISH TANK",
+		MUSEUM_POS + Vector3(-5.0, 4.8, 3.5),
+		Color(0.55, 0.9, 1.0), 50.0
+	)
+
+	# Pedestals for the museum collection.
+	var pedestal_positions := [
+		Vector3(-6, 0, -4), Vector3(-3, 0, -4), Vector3(0, 0, -4),
+		Vector3(3, 0, -4), Vector3(6, 0, -4), Vector3(0, 0, 5),
+	]
+	for i in MUSEUM_ITEMS.size():
+		var item := String(MUSEUM_ITEMS[i])
+		var pedestal_pos: Vector3 = pedestal_positions[i]
+		_add_box(museum, pedestal_pos + Vector3(0, 0.65, 0),
+			Vector3(1.30, 1.30, 1.30), Color(0.76, 0.72, 0.64))
+		var display := MeshInstance3D.new()
+		display.mesh = Shapes.octahedron(0.32, 0.85)
+		display.material_override = _glow_material(item_color(item), 2.2)
+		display.position = pedestal_pos + Vector3(0, 1.65, 0)
+		display.visible = false
+		museum.add_child(display)
+		museum_displays[item] = display
+
+	# The donation plaque and the trophy.
+	_add_box(museum, Vector3(0, 1.15, 1.8), Vector3(2.0, 2.3, 0.5),
+		Color(0.5, 0.36, 0.22))
+	var plaque := MeshInstance3D.new()
+	plaque.mesh = Shapes.cube(Vector3(1.4, 0.7, 0.06))
+	plaque.material_override = _glow_material(Color(1.0, 0.86, 0.42), 1.4)
+	plaque.position = Vector3(0, 1.9, 2.08)
+	museum.add_child(plaque)
+	museum_trophy = MeshInstance3D.new()
+	museum_trophy.mesh = Shapes.octahedron(0.65, 1.55)
+	museum_trophy.material_override = _glow_material(Color(1.0, 0.82, 0.25), 2.4)
+	museum_trophy.position = Vector3(0, 5.3, 1.8)
+	museum_trophy.visible = false
+	museum.add_child(museum_trophy)
+	_add_world_label(
+		"MUSEUM",
+		MUSEUM_POS + Vector3(0, 7.0, 0),
+		Color(1.0, 0.85, 0.5), 80.0
+	)
+
+	_refresh_museum()
+
+
+func _refresh_museum() -> void:
+	for item in MUSEUM_ITEMS:
+		if museum_displays.has(item):
+			museum_displays[item].visible = museum_donated.has(item)
+	if museum_trophy != null:
+		museum_trophy.visible = museum_donated.size() >= MUSEUM_ITEMS.size()
+
+
+func _museum_next_item() -> String:
+	for item in MUSEUM_ITEMS:
+		if not museum_donated.has(item):
+			return item
+	return ""
+
+
+func museum_prompt() -> String:
+	var item := _museum_next_item()
+	if item == "":
+		return "The museum is complete! Thank you for your treasures."
+	if count_item(item) > 0:
+		return "Press E to donate 1 %s to the museum (%d/%d)" % [
+			item_label(item).to_lower(), museum_donated.size(), MUSEUM_ITEMS.size()
+		]
+	return "The museum needs a %s (%d/%d)" % [
+		item_label(item).to_lower(), museum_donated.size(), MUSEUM_ITEMS.size()
+	]
+
+
+func donate_to_museum() -> void:
+	var item := _museum_next_item()
+	if item == "":
+		_log("The museum is already complete!")
+		return
+	if count_item(item) <= 0:
+		_log("The museum needs a %s. Find one and come back!" % item_label(item).to_lower())
+		return
+	remove_item(item, 1)
+	museum_donated[item] = true
+	_refresh_museum()
+	add_coins(35)
+	play_sound("quest")
+	_log("Museum donation: 1 %s! (%d/%d)" % [
+		item_label(item).to_lower(), museum_donated.size(), MUSEUM_ITEMS.size()
+	])
+	if museum_donated.size() >= MUSEUM_ITEMS.size():
+		add_coins(300)
+		play_sound("quest")
+		_log("The museum is complete! A golden trophy appears. +300 coins!")
+	save_game()
 
 
 func _scatter_trees() -> void:
@@ -4062,6 +4755,10 @@ func _process(delta: float) -> void:
 		player.global_position.x - FINAL_EXIT_PAD.x,
 		player.global_position.z - FINAL_EXIT_PAD.z
 	).length() < 5.0
+	near_final_sky_portal = in_final and Vector2(
+		player.global_position.x - (FINAL_ARENA_ORIGIN.x + FINAL_SKY_PAD.x),
+		player.global_position.z - (FINAL_ARENA_ORIGIN.z + FINAL_SKY_PAD.z)
+	).length() < 5.0
 	near_sky_portal = not in_cave and not in_dive and not in_final and not in_sky and Vector2(
 		player.global_position.x - SKY_PORTAL_POS.x,
 		player.global_position.z - SKY_PORTAL_POS.z
@@ -4070,10 +4767,16 @@ func _process(delta: float) -> void:
 		player.global_position.x - SKY_EXIT_PAD.x,
 		player.global_position.z - SKY_EXIT_PAD.z
 	).length() < 5.0
+	near_sky_nest = in_sky and Vector2(
+		player.global_position.x - (SKY_ORIGIN.x + SKY_NEST_POS.x),
+		player.global_position.z - (SKY_ORIGIN.z + SKY_NEST_POS.z)
+	).length() < 4.5
 	if final_portal_light != null:
 		final_portal_light.light_energy = 4.0 if final_portal_open() else 0.5
 	if sky_portal_light != null:
 		sky_portal_light.light_energy = 3.5 if sky_portal_open() else 0.5
+	if final_sky_portal_light != null:
+		final_sky_portal_light.light_energy = 3.5 if sky_portal_open() else 0.5
 	if in_sky and player.global_position.y < SKY_ORIGIN.y - 25.0:
 		player.global_position = SKY_ORIGIN + SKY_ARRIVAL
 		player.velocity = Vector3.ZERO
@@ -4121,6 +4824,17 @@ func _process(delta: float) -> void:
 				near_chest = i
 
 	near_trader = false
+	near_market = false
+	near_museum = false
+	if not in_cave and not in_dive and not in_final and not in_sky:
+		near_market = Vector2(
+			player.global_position.x - MARKET_POS.x,
+			player.global_position.z - MARKET_POS.z
+		).length() < 8.0
+		near_museum = Vector2(
+			player.global_position.x - MUSEUM_POS.x,
+			player.global_position.z - MUSEUM_POS.z
+		).length() < 9.0
 	if trader != null and is_instance_valid(trader) and not in_cave and not in_dive and not in_final and not in_sky:
 		near_trader = Vector2(
 			player.global_position.x - trader.global_position.x,
@@ -4205,7 +4919,7 @@ func _process(delta: float) -> void:
 				near_treasure = i
 
 	near_villager = null
-	if not in_cave and not in_dive and not in_final and not in_sky:
+	if not in_cave and not in_dive and not in_final:
 		var closest_villager := 4.5
 		for villager in villagers:
 			if villager == null or not is_instance_valid(villager):
@@ -4225,8 +4939,22 @@ func _process(delta: float) -> void:
 		if not near_forge or Input.is_action_just_pressed("ui_cancel"):
 			hud.close_design()
 	if hud.shop_panel.visible:
-		if not near_trader or Input.is_action_just_pressed("ui_cancel"):
+		var shop_near := near_market if active_shop == "market" else near_trader
+		if not shop_near or Input.is_action_just_pressed("ui_cancel"):
 			hud.close_shop()
+	var tank_time := Time.get_ticks_msec() * 0.001
+	for entry in museum_tank_fish:
+		var fish_node: Node3D = entry["node"]
+		if fish_node == null or not is_instance_valid(fish_node):
+			continue
+		var fish_base: Vector3 = entry["base"]
+		var fish_phase: float = float(entry["phase"])
+		fish_node.position = fish_base + Vector3(
+			sin(tank_time * 0.7 + fish_phase) * 1.1,
+			sin(tank_time * 1.6 + fish_phase) * 0.22,
+			cos(tank_time * 0.55 + fish_phase) * 0.55
+		)
+		fish_node.rotation.y = sin(tank_time * 0.7 + fish_phase) * 0.35
 	if hud.quest_panel.visible:
 		if not near_quest_board or Input.is_action_just_pressed("ui_cancel"):
 			hud.close_quests()
@@ -4252,8 +4980,12 @@ func _process(delta: float) -> void:
 			hud.toggle_chest(near_chest)
 		elif near_forge:
 			hud.toggle_forge()
+		elif near_market:
+			open_shop("market")
 		elif near_trader:
-			hud.toggle_shop()
+			open_shop("trader")
+		elif near_museum:
+			donate_to_museum()
 		elif near_villager != null:
 			talk_to_villager(near_villager)
 		elif near_wolf:
@@ -4277,11 +5009,18 @@ func _process(delta: float) -> void:
 				_log("The Sky Portal is sealed. Beat the Eight-Stone Guardian first!")
 		elif near_sky_exit:
 			leave_sky()
+		elif near_sky_nest:
+			hatch_dragon_egg()
 		elif near_final_portal:
 			if final_portal_open():
 				enter_final()
 			else:
 				_log("The final portal is sealed. Infuse all eight magic stones first!")
+		elif near_final_sky_portal:
+			if sky_portal_open():
+				enter_sky(true)
+			else:
+				_log("The Sky Portal is sealed. Beat the Eight-Stone Guardian first!")
 		elif near_final_exit:
 			leave_final()
 		elif near_dive_exit:
@@ -4757,6 +5496,7 @@ func item_label(item: String) -> String:
 		"bread": return "Bread"
 		"carrot_soup": return "Carrot Soup"
 		"sky_crystal": return "Sky Crystal"
+		"dragon_egg": return "Dragon Egg"
 		"berry": return "Berries"
 		"meat": return "Meat"
 		"cooked_meat": return "Cooked Meat"
@@ -4792,6 +5532,7 @@ func item_color(item: String) -> Color:
 		"bread": return Color(0.85, 0.6, 0.28)
 		"carrot_soup": return Color(0.95, 0.55, 0.22)
 		"sky_crystal": return Color(0.45, 0.9, 1.0)
+		"dragon_egg": return Color(0.7, 0.95, 1.0)
 		"iron": return Color(0.84, 0.88, 0.96)
 		"berry": return Color(0.9, 0.25, 0.3)
 		"meat": return Color(0.82, 0.42, 0.32)
@@ -5344,18 +6085,43 @@ func free_space(item: String) -> int:
 	return space
 
 
-func trader_can_offer(offer: Dictionary) -> bool:
+func open_shop(kind: String) -> void:
+	active_shop = kind
+	if hud == null:
+		return
+	if not hud.shop_panel.visible:
+		hud.toggle_shop()
+	else:
+		hud.refresh_shop()
+
+
+func shop_offers() -> Array:
+	return MARKET_OFFERS if active_shop == "market" else TRADER_OFFERS
+
+
+func shop_title() -> String:
+	return "VILLAGE MARKET" if active_shop == "market" else "THE WANDERING TRADER"
+
+
+func shop_description() -> String:
+	if active_shop == "market":
+		return "Nora's stall: seeds, bread and fair prices for farm produce."
+	return "A traveller with a heavy backpack. Prices are fair... mostly."
+
+
+func shop_can_offer(offer: Dictionary) -> bool:
 	var item := String(offer["item"])
 	if String(offer["kind"]) == "buy":
 		return coins >= int(offer["coins"]) and free_space(item) >= int(offer["amount"])
 	return count_item(item) >= int(offer["amount"])
 
 
-func trader_trade(index: int) -> void:
-	if index < 0 or index >= TRADER_OFFERS.size():
+func shop_trade(index: int) -> void:
+	var offers := shop_offers()
+	if index < 0 or index >= offers.size():
 		return
-	var offer: Dictionary = TRADER_OFFERS[index]
-	if not trader_can_offer(offer):
+	var offer: Dictionary = offers[index]
+	if not shop_can_offer(offer):
 		_log("You can't do that trade right now.")
 		return
 
@@ -5375,6 +6141,15 @@ func trader_trade(index: int) -> void:
 		])
 	if hud != null:
 		hud.refresh_shop()
+
+
+func trader_can_offer(offer: Dictionary) -> bool:
+	return shop_can_offer(offer)
+
+
+func trader_trade(index: int) -> void:
+	active_shop = "trader"
+	shop_trade(index)
 
 
 # ============================================================================
@@ -5457,9 +6232,11 @@ func save_game() -> void:
 		"quests_done": quests_done,
 		"final_boss_defeated": final_boss_defeated,
 		"sky_dragon_defeated": sky_dragon_defeated,
+		"baby_dragon_hatched": baby_dragon_hatched,
 		"ending_seen": ending_seen,
 		"farm": farm_state,
 		"treasures_found": treasures_found,
+		"museum": museum_donated,
 		"wolf_tamed": wolf_tamed,
 		"wolf_level": wolf.level if wolf != null else 1,
 		"wolf_stay": wolf.stay if wolf != null else false,
@@ -5512,6 +6289,7 @@ func load_game() -> bool:
 	quests_done = data.get("quests_done", {})
 	final_boss_defeated = bool(data.get("final_boss_defeated", false))
 	sky_dragon_defeated = bool(data.get("sky_dragon_defeated", false))
+	baby_dragon_hatched = bool(data.get("baby_dragon_hatched", false))
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
 	var saved_farm = data.get("farm", [])
@@ -5524,6 +6302,13 @@ func load_game() -> bool:
 				_update_farm_visual(i)
 
 	treasures_found = data.get("treasures_found", {})
+	museum_donated.clear()
+	var saved_museum = data.get("museum", {})
+	if saved_museum is Dictionary:
+		for item in MUSEUM_ITEMS:
+			if bool(saved_museum.get(item, false)):
+				museum_donated[item] = true
+	_refresh_museum()
 	for treasure in treasures:
 		if treasures_found.has(String(treasure["id"])):
 			treasure["found"] = true
@@ -5600,6 +6385,11 @@ func load_game() -> bool:
 	_update_time_of_day()
 	set_weather(String(data.get("weather", "clear")))
 	weather_timer = float(data.get("weather_timer", 60.0))
+	if sky_dragon_defeated and not baby_dragon_hatched and count_item("dragon_egg") <= 0:
+		add_item("dragon_egg", 1)
+	if baby_dragon_hatched:
+		_spawn_baby_dragon()
+	_refresh_sky_village_state()
 	return true
 
 
@@ -5718,8 +6508,10 @@ func current_goal() -> String:
 	if not final_boss_defeated:
 		return "All eight stones are infused! Enter the final portal at the Forge"
 	if not sky_dragon_defeated:
-		return "A Sky Portal opened at the Forge — explore the Sky Islands DLC"
-	return "DLC: Sky Islands complete! You are the master of the Eight Stones."
+		return "A Sky Portal opened in the final arena and at the Forge — explore the Sky Islands DLC"
+	if not baby_dragon_hatched:
+		return "Take the Dragon Egg to the nest in Sky Village"
+	return "Sky Village complete! Your baby dragon follows you. You are the master of the Eight Stones."
 
 
 func current_prompt() -> String:
@@ -5729,8 +6521,12 @@ func current_prompt() -> String:
 		return "Press E to open the chest"
 	if near_forge:
 		return "Press E to use the Forge"
+	if near_market:
+		return "Press E to shop at the Village Market"
 	if near_trader:
 		return "Press E to trade with the wandering trader"
+	if near_museum:
+		return museum_prompt()
 	if near_villager != null:
 		return "Press E to talk to %s" % near_villager.villager_name
 	if near_wolf:
@@ -5760,7 +6556,15 @@ func current_prompt() -> String:
 			return "Press E to fly to the Sky Islands DLC"
 		return "The Sky Portal is sealed — beat the Eight-Stone Guardian"
 	if near_sky_exit:
-		return "Press E to return to the Forge"
+		return "Press E to return to the final trial" if sky_return_final else "Press E to return to the Forge"
+	if near_sky_nest:
+		if baby_dragon_hatched:
+			return "Your baby dragon's nest is warm and cozy"
+		if not sky_dragon_defeated:
+			return "An empty nest — the Sky Dragon guards an egg"
+		if count_item("dragon_egg") > 0:
+			return "Press E to hatch the Dragon Egg"
+		return "The nest is empty — the Sky Dragon has an egg"
 	if in_sky:
 		return "DLC: SKY ISLANDS  ·  explore the floating islands"
 	if near_final_portal:
@@ -5769,6 +6573,10 @@ func current_prompt() -> String:
 		if final_portal_open():
 			return "Press E to enter the final trial"
 		return "The final portal is sealed — infuse all eight magic stones"
+	if near_final_sky_portal:
+		if sky_portal_open():
+			return "Press E to fly to the Sky Islands"
+		return "The Sky Portal is sealed — beat the Eight-Stone Guardian"
 	if near_final_exit:
 		return "Press E to leave the final trial"
 	if in_final:

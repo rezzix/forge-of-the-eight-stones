@@ -53,6 +53,8 @@ var logout_button: Button
 var shop_panel: PanelContainer
 var shop_list: VBoxContainer
 var shop_coins_label: Label
+var shop_title_label: Label
+var shop_desc_label: Label
 var quest_panel: PanelContainer
 var quest_list: VBoxContainer
 var cooking_panel: PanelContainer
@@ -139,12 +141,18 @@ func _process(delta: float) -> void:
 		armour_label.text = "Armour: %d%% less damage  (%d/4 pieces)" % [
 			game.armour_total(), game.armour.size()
 		]
+	var pet_lines := PackedStringArray()
 	if game.wolf_tamed and game.wolf != null:
-		pet_label.text = "Wolf: level %d  ·  %s  ·  K stay/follow  ·  L attack" % [
+		pet_lines.append("Wolf: level %d  ·  %s  ·  K stay/follow  ·  L attack" % [
 			game.wolf.level, "staying" if game.wolf.stay else "following"
-		]
+		])
 	else:
-		pet_label.text = "Wolf: wild in the Forest  ·  press E near it to tame it"
+		pet_lines.append("Wolf: wild in the Forest  ·  press E near it to tame it")
+	if game.baby_dragon_hatched:
+		pet_lines.append("Baby Dragon: following  ·  lights up dark caves")
+	elif game.count_item("dragon_egg") > 0:
+		pet_lines.append("Dragon Egg: take it to the Sky Village nest")
+	pet_label.text = "\n".join(pet_lines)
 
 	if game.player != null:
 		var hands := [
@@ -933,11 +941,13 @@ func _build_shop() -> void:
 	box.add_theme_constant_override("separation", 8)
 	margin.add_child(box)
 
-	box.add_child(_label("THE WANDERING TRADER", 24, Color(1.0, 0.82, 0.42)))
-	box.add_child(_label(
+	shop_title_label = _label("THE WANDERING TRADER", 24, Color(1.0, 0.82, 0.42))
+	box.add_child(shop_title_label)
+	shop_desc_label = _label(
 		"A traveller with a heavy backpack. Prices are fair... mostly.",
 		13, Color(0.75, 0.8, 0.9)
-	))
+	)
+	box.add_child(shop_desc_label)
 	shop_coins_label = _label("", 15, Color(1.0, 0.88, 0.55))
 	box.add_child(shop_coins_label)
 
@@ -971,14 +981,17 @@ func close_shop() -> void:
 func refresh_shop() -> void:
 	if game == null or shop_list == null:
 		return
+	shop_title_label.text = game.shop_title()
+	shop_desc_label.text = game.shop_description()
 	shop_coins_label.text = "You have %d coins" % game.coins
 
 	for child in shop_list.get_children():
 		shop_list.remove_child(child)
 		child.queue_free()
 
-	for i in game.TRADER_OFFERS.size():
-		var offer: Dictionary = game.TRADER_OFFERS[i]
+	var offers: Array = game.shop_offers()
+	for i in offers.size():
+		var offer: Dictionary = offers[i]
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(0, 44)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -990,9 +1003,9 @@ func refresh_shop() -> void:
 			button.text = "  Buy %d %s   —   %d coins" % [amount, item, int(offer["coins"])]
 		else:
 			button.text = "  Sell %d %s   —   +%d coins" % [amount, item, int(offer["coins"])]
-		button.disabled = not game.trader_can_offer(offer)
+		button.disabled = not game.shop_can_offer(offer)
 		var index: int = i
-		button.pressed.connect(func() -> void: game.trader_trade(index))
+		button.pressed.connect(func() -> void: game.shop_trade(index))
 		shop_list.add_child(button)
 
 
@@ -1315,12 +1328,17 @@ func _build_ending() -> void:
 
 
 func show_ending() -> void:
-	ending_message.text = "The Eight-Stone Guardian is defeated.\n\nThe island is safe, the Forge is warm, and all eight magic stones shine.\n\nA Sky Portal now glimmers at the Forge...\n\nThank you for playing Forge of the Eight Stones!"
+	ending_message.text = "The Eight-Stone Guardian is defeated.\n\nThe island is safe, the Forge is warm, and all eight magic stones shine.\n\nA Sky Portal now glimmers in the final arena and at the Forge...\n\nThank you for playing Forge of the Eight Stones!"
 	_show_ending_panel()
 
 
 func show_dlc_ending() -> void:
-	ending_message.text = "DLC: SKY ISLANDS COMPLETE!\n\nThe Sky Dragon is defeated. You have mastered the Eight Stones and the floating islands.\n\nThank you for playing the Sky Islands DLC!"
+	ending_message.text = "DLC: SKY ISLANDS COMPLETE!\n\nThe Sky Dragon is defeated! It dropped a glowing Dragon Egg.\n\nTake the egg to the nest in Sky Village and hatch your new friend.\n\nThank you for playing the Sky Islands DLC!"
+	_show_ending_panel()
+
+
+func show_dragon_hatched() -> void:
+	ending_message.text = "BABY DRAGON HATCHED!\n\nThe little dragon stretches its wings and climbs onto your shoulder.\n\nIt will follow you everywhere and light up dark caves. Sky Village is complete!\n\nThank you for playing Forge of the Eight Stones!"
 	_show_ending_panel()
 
 

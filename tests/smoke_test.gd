@@ -516,6 +516,29 @@ func _ready() -> void:
 	_check(absf(game.player.global_position.y - (game.CAVE_ORIGIN.y + bumpy_h)) < 3.0,
 		"the player stands on the bumpy cave floor")
 
+	var river_center: Vector2 = game.CAVE_RIVER_PATH[1]
+	var river_floor: float = game._cave_floor_height(river_center.x, river_center.y)
+	var river_tangent: Vector2 = (
+		game.CAVE_RIVER_PATH[2] - game.CAVE_RIVER_PATH[0]
+	).normalized()
+	var river_side := Vector2(-river_tangent.y, river_tangent.x)
+	var river_bank: float = game._cave_floor_height(
+		river_center.x + river_side.x * 25.0,
+		river_center.y + river_side.y * 25.0
+	)
+	_check(absf(river_bank - river_floor) > 1.0,
+		"the cave river is carved into the floor")
+	_check(get_tree().get_nodes_in_group("cave_water").size() >= 3,
+		"the cave has river water and waterfalls")
+	_check(get_tree().get_nodes_in_group("cave_bridge").size() >= 1,
+		"a bridge crosses the cave river")
+	game.player.global_position = game.CAVE_ORIGIN + Vector3(
+		river_center.x, river_floor + 2.0, river_center.y)
+	game.player.velocity = Vector3.ZERO
+	for i in 25:
+		await get_tree().physics_frame
+	_check(game.player.is_on_floor(), "the carved cave river bed is solid")
+
 	var shares := {}
 	for biome in game.UNDERGROUND_BIOMES:
 		shares[String(biome["id"])] = int(biome["share"])
@@ -962,6 +985,44 @@ func _ready() -> void:
 	_check(game.quests_done.has("village_feast"), "the meat feast quest can be done")
 	_check(game.coins == feast_coins + 100, "the meat feast quest pays 100 coins")
 
+	# --- village market ------------------------------------------------------
+	game.player.global_position = game.MARKET_POS + Vector3(0, 1.2, 4)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	_check(game.near_market, "you can find the Village Market")
+	game.open_shop("market")
+	_check(game.hud.shop_panel.visible, "the Village Market opens")
+	_check(game.hud.shop_title_label.text.contains("MARKET"),
+		"the market shop has the right title")
+	var seed_before: int = game.count_item("wheat_seed")
+	var market_coins: int = game.coins
+	game.shop_trade(0)
+	_check(game.count_item("wheat_seed") > seed_before,
+		"the market sells seeds")
+	_check(game.coins == market_coins - 10, "the market takes coins for seeds")
+	game.add_item("egg", 3)
+	var egg_sale_coins: int = game.coins
+	game.shop_trade(4)
+	_check(game.count_item("egg") == 0, "the market buys eggs")
+	_check(game.coins == egg_sale_coins + 30, "the market pays for eggs")
+	game.hud.close_shop()
+
+	# --- museum and fish tank ------------------------------------------------
+	game.player.global_position = game.MUSEUM_POS + Vector3(0, 1.2, 6)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	_check(game.near_museum, "you can find the Museum")
+	_check(get_tree().get_nodes_in_group("fish_tank").size() == 1,
+		"the Museum has a fish tank")
+	game.add_item("fish", 1)
+	var museum_coins: int = game.coins
+	var fish_before: int = game.count_item("fish")
+	game.donate_to_museum()
+	_check(game.museum_donated.has("fish"), "the museum accepts a fish")
+	_check(game.museum_displays["fish"].visible, "the donated fish is displayed")
+	_check(game.count_item("fish") == fish_before - 1, "the museum keeps the donated fish")
+	_check(game.coins == museum_coins + 35, "the museum pays for a donation")
+
 	# --- campfire cooking ---------------------------------------------------
 	game.player.global_position = game.CAMPFIRE_POS + Vector3(0, 1.2, 2)
 	await get_tree().process_frame
@@ -1190,19 +1251,71 @@ func _ready() -> void:
 	game.hud.close_ending()
 	_check(not get_tree().paused, "you can keep playing after the ending")
 
-	# --- DLC: Sky Islands ---------------------------------------------------
+	# --- the final arena's Sky Portal ---------------------------------------
+	var final_sky_pos: Vector3 = game.FINAL_ARENA_ORIGIN + game.FINAL_SKY_PAD
+	game.player.global_position = final_sky_pos + Vector3(0, 1.2, 0)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_final_sky_portal, "the final arena has a Sky Portal")
+	_check(game.current_prompt().contains("fly to the Sky Islands"),
+		"the final arena portal offers a way to the Sky Islands")
+	game.enter_sky(true)
+	_check(game.in_sky and game.sky_return_final,
+		"the final arena portal takes you to the Sky Islands")
+
+	# --- DLC: Sky Islands and Sky Village -----------------------------------
 	_check(game.sky_portal_open(), "the Sky Portal opens after the final boss")
-	game.enter_sky()
-	_check(game.in_sky, "you can enter the Sky Islands")
+	_check(get_tree().get_nodes_in_group("sky_village").size() == 1,
+		"Sky Village is built")
+	_check(get_tree().get_nodes_in_group("sky_house").size() >= 4,
+		"Sky Village has houses")
+	_check(get_tree().get_nodes_in_group("sky_nest").size() == 1,
+		"Sky Village has a dragon nest")
+	_check(game.sky_elder != null, "Elder Sol waits in Sky Village")
 	_check(game.sky_dragon != null, "the Sky Dragon appears")
 	var sky_before: int = game.count_item("sky_crystal")
+	var egg_before: int = game.count_item("dragon_egg")
 	game.sky_dragon.take_damage(99999.0)
 	_check(game.sky_dragon_defeated, "the Sky Dragon is defeated")
 	_check(game.count_item("sky_crystal") >= sky_before + 6,
 		"the Sky Dragon drops sky crystals")
+	_check(game.count_item("dragon_egg") >= egg_before + 1,
+		"the Sky Dragon drops a Dragon Egg")
 	_check(game.hud.ending_panel.visible, "the DLC ending screen appears")
 	game.hud.close_ending()
 	_check(not get_tree().paused, "you can keep playing after the DLC")
+
+	var nest_pos: Vector3 = game.SKY_ORIGIN + game.SKY_NEST_POS
+	game.player.global_position = nest_pos + Vector3(0, 1.2, 0)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_sky_nest, "you can find the dragon nest in Sky Village")
+	game.hatch_dragon_egg()
+	_check(game.baby_dragon_hatched, "the Dragon Egg hatches")
+	_check(get_tree().get_nodes_in_group("pet_dragon").size() == 1,
+		"a baby dragon appears")
+	_check(game.hud.ending_panel.visible, "the baby dragon celebration appears")
+	game.hud.close_ending()
+	_check(not get_tree().paused, "you can keep playing with the baby dragon")
+	for i in 5:
+		await get_tree().process_frame
+	_check(game.pet_dragon != null
+		and game.pet_dragon.global_position.distance_to(game.player.global_position) < 20.0,
+		"the baby dragon follows you")
+	game.leave_sky()
+	_check(game.in_final, "the Sky Portal returns to the final arena")
+	game.leave_final()
+	_check(not game.in_final and not game.in_sky, "you can leave the final arena")
+
+	# --- save the new DLC and museum state -----------------------------------
+	game.save_game()
+	_check(game.load_game(), "the new DLC save loads")
+	_check(game.baby_dragon_hatched, "the hatched baby dragon is saved")
+	_check(game.pet_dragon != null, "the baby dragon comes back after loading")
+	_check(game.museum_donated.has("fish"), "museum donations are saved")
+	_check(game.museum_displays["fish"].visible, "museum displays come back")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path()))
 
 	print("")

@@ -389,6 +389,19 @@ next to it to open the jobs:
 Uranium comes from the **Acid Cave** underground. Each quest can be done once.
 The board marks it **✓ DONE** afterwards.
 
+### Village Market and Museum
+
+The Savanna village now has a **Village Market** stall with **Nora the Market
+Keeper**. Press **E** at the stall to buy seeds and bread, or sell eggs, milk,
+wool, wheat and carrots for coins. It is the best way to turn your farm into
+pocket money.
+
+The **Museum** is a short walk away. It has a **fish tank** with four swimming
+fish and six glowing display pedestals: **fish, copper, iron, uranium, Sky
+Crystal and hardwood**. Walk inside and press **E** to donate the next missing
+treasure. Each donation pays **35 coins**; fill all six to earn **300 extra
+coins** and a golden museum trophy.
+
 ### Pause menu and sounds
 
 Press **Escape** to pause. The pause menu has **Resume**, **Save Game**,
@@ -471,6 +484,9 @@ The underground is a round pizza of **four connected cave biomes**:
 - The **floor is bumpy**, with rolling hills, dips, extra rounded bumps and real
   collision. The entrance, temples and vaults sit on flat patches, so nothing
   floats.
+- The **Crystal River** winds through the Normal Cave. It is carved into the
+  floor, with two glowing **waterfalls** and a wooden bridge. The riverbed is
+  real ground, so you can wade through the shallow water or cross the bridge.
 - The minimap switches to the **underground map** and shows the wavy coloured
   caves, the exit pad and both underground bosses.
 
@@ -484,14 +500,29 @@ Game. The ending is saved, so the Guardian stays defeated.
 
 ### DLC: Sky Islands
 
-After the ending, a **Sky Portal** appears at the Forge. Press **E** to fly to
-the **Sky Islands**: four floating islands joined by sky bridges, full of
-**Sky Crystal** ore, clouds and a **Sky Temple**.
+After the ending, a **Sky Portal** appears **in the final arena** and at the
+Forge. Press **E** at either one to fly to the **Sky Islands**: four floating
+islands joined by sky bridges, full of **Sky Crystal** ore, clouds and a **Sky
+Temple**. The portal remembers where you came from, so you can return to the
+final arena or the Forge.
 
-The **Sky Dragon** waits in the temple. Beat it for coins and **6 Sky Crystals**,
-and a DLC ending screen. Sky Crystal is the strongest drawing material (30 base
-damage, ×2.0 on a drawn weapon). A return pad takes you home, and falling off an
-island drops you safely back on the main one.
+The **Sky Dragon** waits in the temple. Beat it for coins, **6 Sky Crystals**,
+a **Dragon Egg**, and a DLC ending screen. Sky Crystal is the strongest drawing
+material (30 base damage, ×2.0 on a drawn weapon).
+
+### Sky Village and your baby dragon
+
+The east island is home to **Sky Village**: four little houses, a cloud beacon,
+a market stall, friendly villagers and **Elder Sol**. After the Sky Dragon
+falls, the beacon lights up and Elder Sol tells you to take the **Dragon Egg**
+to the nest at the edge of the village.
+
+Press **E** beside the nest to hatch the egg. The **baby dragon** follows you
+everywhere, flutters its wings and carries a little blue light that helps in
+dark caves. It is saved with your game, so it comes back when you load.
+
+A return pad takes you home, and falling off an island drops you safely back on
+the main one.
 
 ### Minimap
 
@@ -532,7 +563,7 @@ The game starts on the Plains, a few steps from the Forge.
 | **Shift** | Run (or swim faster) |
 | **Space** | Jump |
 | **Left click** | Mine, hit, or shoot an arrow with the bow |
-| **E** | Use the Forge, chest, cave, campfire, trader, villager, quest board, dive spot or final portal; feed your wolf |
+| **E** | Use the Forge, chest, cave, campfire, trader, market, museum, villager, quest board, dive spot, portals or Sky Village nest; feed your wolf |
 | **!** (or **I**) | Open your bag |
 | **1 / 2 / 3** | Hold the sword (or bow) / pickaxe / shield |
 | **F** | Eat the best food you have |
@@ -636,7 +667,8 @@ scripts/
   farm_animal.gd       chickens, cows and sheep in the farm pen
   tree.gd              choppable trees that give wood and grow back
   arrow.gd             the bow's flying arrow
-  villager.gd          the three villagers in the Savanna
+  villager.gd          friendly villagers in the Savanna and Sky Village
+  pet_dragon.gd        the baby dragon that follows you after hatching
   weapon_canvas.gd     the square grid used to draw weapons and armour
 tests/
   smoke_test.tscn      automated test of the core loop
@@ -657,16 +689,19 @@ It checks the whole loop: the round island, the six wobbly biome shapes, walking
 jumping, the character facing the right way, the minimap, the six monster shapes,
 mining, crafting, infusing, selling, damage, coin drops, the boss reward, bosses
 and monsters staying inside their area, day/night, extra night monsters,
-teleporting, drawn armour, the wandering trader and his shop, the forest wolf
-and its training,
+teleporting, drawn armour, the wandering trader and his shop, the Village
+Market, the Museum and its fish tank, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
-underground and its four wavy cave biomes, bumpy cave floor, random formations, uranium gear,
-both underground bosses, the final Guardian and ending, village life and quests,
+underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
+and waterfalls, random formations, uranium gear,
+both underground bosses, the final Guardian and ending, the final-arena Sky
+Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
-Sky Islands DLC and Sky Dragon, the pause menu, sound and music, and saving and
-loading. It prints `ALL PASSED` or the list of failures.
+Sky Islands DLC, Sky Village, the Sky Dragon and its Dragon Egg, the baby
+dragon, the pause menu, sound and music, and saving and loading. It prints
+`ALL PASSED` or the list of failures.
 
 ---
 
@@ -676,7 +711,7 @@ Chapter 1 is a real game, but the design document is much bigger. Still missing:
 
 - more rooms and secrets after the DLC,
 - **more DLC** after the Sky Islands,
-- **village merchant NPCs** (armour, disguises, more food),
+- **more market stalls and merchant NPCs** (armour, disguises, more food),
 - **more villager stories and quests**,
 - **more crops and fishing spots**,
 - **shuriken and other ranged weapons**,
