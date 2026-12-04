@@ -3354,12 +3354,14 @@ func _refresh_sky_village_state() -> void:
 
 
 func final_portal_open() -> bool:
-	return not final_boss_defeated and infused.size() >= WorldData.STONE_KEYS.size()
+	# The final trial unlocks by beating all eight temple bosses. You do NOT
+	# have to infuse the magic stones first.
+	return not final_boss_defeated and temples_beaten() >= WorldData.TEMPLE_COUNT
 
 
 func enter_final() -> void:
 	if not final_portal_open():
-		_log("The final portal is sealed. Infuse all eight magic stones first!")
+		_log("The final portal is sealed. Beat all eight temple bosses first!")
 		return
 	player.global_position = FINAL_ARENA_ORIGIN + FINAL_ARRIVAL
 	player.velocity = Vector3.ZERO
@@ -5057,7 +5059,7 @@ func _process(delta: float) -> void:
 			if final_portal_open():
 				enter_final()
 			else:
-				_log("The final portal is sealed. Infuse all eight magic stones first!")
+				_log("The final portal is sealed. Beat all eight temple bosses first!")
 		elif near_final_sky_portal:
 			if sky_portal_open():
 				enter_sky(true)
@@ -6582,10 +6584,6 @@ func current_goal() -> String:
 			return "Mine copper (orange) and iron (silver) ore, then sell spare stone for coins"
 		return "Craft an iron weapon at the Forge (bigger weapon = more metal)"
 
-	var waiting := stone_count() - infused.size()
-	if waiting > 0:
-		return "Press T, then E at the Forge to infuse a magic stone (%d waiting)" % waiting
-
 	if temples_beaten() < WorldData.TEMPLE_COUNT:
 		for biome in WorldData.BIOMES:
 			if not defeated_temples.has(biome["id"]):
@@ -6599,7 +6597,7 @@ func current_goal() -> String:
 			return "Find the Uranium Temple deep in the Acid Cave"
 
 	if not final_boss_defeated:
-		return "All eight stones are infused! Enter the final portal at the Forge"
+		return "All eight temple bosses are beaten! Enter the final portal at the Forge"
 	if not sky_dragon_defeated:
 		return "A Sky Portal opened in the final arena and at the Forge — explore the Sky Islands DLC"
 	if not baby_dragon_hatched:
@@ -6665,7 +6663,7 @@ func current_prompt() -> String:
 			return "The final portal is quiet — the island is safe"
 		if final_portal_open():
 			return "Press E to enter the final trial"
-		return "The final portal is sealed — infuse all eight magic stones"
+		return "The final portal is sealed — beat all eight temple bosses"
 	if near_final_sky_portal:
 		if sky_portal_open():
 			return "Press E to fly to the Sky Islands"

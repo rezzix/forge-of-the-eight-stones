@@ -1283,10 +1283,17 @@ func _ready() -> void:
 		"Escape closes the pause menu")
 
 	# --- the final trial -----------------------------------------------------
-	for stone_key in WorldData.STONE_KEYS:
-		game.infused[String(stone_key)] = true
+	# Beat every temple boss, but do not infuse any stones: the portal must
+	# open from the boss victories alone.
+	for boss in game.bosses:
+		if boss != null and is_instance_valid(boss) and "hp" in boss and float(boss.hp) > 0.0:
+			boss.take_damage(99999.0)
+	game.infused.clear()
 	game._refresh_attack()
-	_check(game.final_portal_open(), "the final portal opens with all eight stones")
+	_check(game.temples_beaten() == WorldData.TEMPLE_COUNT,
+		"all eight temple bosses are beaten")
+	_check(game.infused.size() == 0, "the final trial does not need infused stones")
+	_check(game.final_portal_open(), "the final portal opens after all eight bosses")
 	game.enter_final()
 	_check(game.in_final, "you can enter the final trial")
 	_check(game.final_boss_node != null, "the Eight-Stone Guardian appears")

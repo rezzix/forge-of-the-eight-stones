@@ -497,11 +497,14 @@ The underground is a round pizza of **four connected cave biomes**:
 
 ### The final trial
 
-When **all 8 stones are infused**, the **FINAL TRIAL** portal at the Forge starts
-to glow. Press **E** to step through and fight the **Eight-Stone Guardian**.
+When **all 8 temple bosses are beaten**, the **FINAL TRIAL** portal at the Forge
+starts to glow. Press **E** to step through and fight the **Eight-Stone Guardian**.
 
-Beat it and you get the **ending screen**. You can keep exploring or start a New
-Game. The ending is saved, so the Guardian stays defeated.
+You do **not** have to infuse the magic stones first. Infusing is still useful for
+extra weapon damage and battle powers, but it is optional.
+
+Beat the Guardian and you get the **ending screen**. You can keep exploring or
+start a New Game. The ending is saved, so the Guardian stays defeated.
 
 ### DLC: Sky Islands
 
@@ -584,20 +587,19 @@ The game starts on the Plains, a few steps from the Forge.
 ---
 
 ## Your goal in Chapter 1
-A green **GOAL** line in the top-left always tells you the next step:
+A green **GOAL** line in the bottom-right always tells you the next step:
 
 1. Mine **8 stone** (grey rocks with a white sparkle over them).
 2. Press **T**, then **E** at the Forge and craft a **Stone Pickaxe**.
 3. Mine **copper** (orange, in the Savanna) and **iron** (silver, in the Forest).
 4. Craft an **iron weapon** — a sword is a good start.
 5. Find a temple and beat its boss. The boss drops its **magic stone**.
-6. Infuse the stone into your sword at the Forge — or add it while drawing your
-   weapon: **+7 damage per stone**, and the blade glows in that element's colour.
-   Every stone also adds a battle power (burn, slow, push, poison, stun, heal or
+6. Infusing a stone into your sword is optional. It gives **+7 damage per stone**,
+   a glowing blade and a battle power (burn, slow, push, poison, stun, heal or
    lightning).
 7. Beat all **6 surface bosses**, then walk into the **Spiky Cave** for the
-   **Storm Golem** and the **Acid Cave** for the **Uranium Golem**. Infuse all
-   **8 stones**.
+   **Storm Golem** and the **Acid Cave** for the **Uranium Golem**. You do
+   **not** need to infuse all eight stones.
 8. Walk to the **FINAL TRIAL** portal at the Forge and beat the **Eight-Stone
    Guardian** to finish the main story.
 9. Step into the **Sky Portal** and beat the **Sky Dragon** to finish the **Sky

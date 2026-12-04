@@ -1328,7 +1328,7 @@ func _build_ending() -> void:
 
 
 func show_ending() -> void:
-	ending_message.text = "The Eight-Stone Guardian is defeated.\n\nThe island is safe, the Forge is warm, and all eight magic stones shine.\n\nA Sky Portal now glimmers in the final arena and at the Forge...\n\nThank you for playing Forge of the Eight Stones!"
+	ending_message.text = "The Eight-Stone Guardian is defeated.\n\nThe island is safe, the Forge is warm, and all eight temple guardians are beaten.\n\nA Sky Portal now glimmers in the final arena and at the Forge...\n\nThank you for playing Forge of the Eight Stones!"
 	_show_ending_panel()
 
 
