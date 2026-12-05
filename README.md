@@ -565,7 +565,8 @@ Each treat raises its level:
 - **Level 2:** brighter light, faster following and it finds a few shiny coins.
 - **Level 3:** bigger wings, stronger light and the fastest flight.
 
-The dragon’s level is saved with your game.
+The dragon’s level is saved with your game. It also hovers above the ground,
+so it cannot sink through cave floors, sky islands or the final arena.
 
 A return pad takes you home, and falling off an island drops you safely back on
 the main one.
@@ -759,7 +760,8 @@ foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
 Sky Islands DLC, the ten-times-bigger sky world, the rune-arch Sky Portal
 model and swirl shader, the Wind Temple and Wind Guardian, Sky Village, the Sky
 Dragon and its Dragon Egg, the baby dragon,
-riding and flying on the baby dragon, Dragon Treats and levels, the Sky Village
+riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
+levels, the Sky Village
 shop, the minecart ride, the pause menu, five named save slots, sound and music,
 and saving and loading. It prints
 `ALL PASSED` or the list of failures.

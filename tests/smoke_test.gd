@@ -1477,6 +1477,11 @@ func _ready() -> void:
 		and game.pet_dragon.global_position.distance_to(game.player.global_position) < 20.0,
 		"the baby dragon follows you")
 
+	game.pet_dragon.global_position = game.SKY_ORIGIN + Vector3(0, -1, 0)
+	game.pet_dragon._clamp_above_floor()
+	_check(game.pet_dragon.global_position.y >= game.SKY_ORIGIN.y + 0.4,
+		"the baby dragon cannot sink through the floor")
+
 	game.remove_item("stone", game.count_item("stone"))
 	game.add_item("dragon_treat", 2)
 	game.player.global_position = game.pet_dragon.global_position + Vector3(0, 1.2, 1)
@@ -1505,6 +1510,12 @@ func _ready() -> void:
 	Input.action_release("jump")
 	_check(game.player.global_position.y > flight_start + 0.2,
 		"the baby dragon flies upward")
+	Input.action_press("sprint")
+	for i in 60:
+		await get_tree().physics_frame
+	Input.action_release("sprint")
+	_check(game.player.global_position.y >= game.SKY_ORIGIN.y - 0.2,
+		"riding the dragon cannot pass through the floor")
 	game.toggle_dragon_ride()
 	_check(not game.riding_dragon and not game.player.mounted,
 		"you can hop off the baby dragon")

@@ -12,12 +12,19 @@ var glow_light: OmniLight3D
 var riding := false
 var rider: Node3D = null
 var level := 1
+var floor_ray: RayCast3D
 
 
 func _ready() -> void:
 	add_to_group("pet_dragon")
 	_build_body()
+	floor_ray = RayCast3D.new()
+	floor_ray.position = Vector3(0, 2.0, 0)
+	floor_ray.target_position = Vector3(0, -4.0, 0)
+	floor_ray.collision_mask = 1
+	add_child(floor_ray)
 	if game != null and game.player != null:
+		floor_ray.add_exception(game.player)
 		global_position = game.player.global_position + follow_offset
 		_face_player(1.0)
 
@@ -30,6 +37,7 @@ func _process(delta: float) -> void:
 	if riding and rider != null and is_instance_valid(rider):
 		var seat: Vector3 = rider.global_position + Vector3(0, -1.05, 0)
 		global_position = global_position.lerp(seat, clampf(delta * 14.0, 0.0, 1.0))
+		_clamp_above_floor()
 		rotation.y = rider.visuals.rotation.y
 		scale = Vector3.ONE * (1.55 + float(level - 1) * 0.1)
 		if visual != null:
@@ -56,6 +64,7 @@ func _process(delta: float) -> void:
 		global_position = global_position.lerp(
 			target, clampf(delta * (4.0 + float(level)), 0.0, 1.0)
 		)
+	_clamp_above_floor()
 	_face_player(delta)
 
 	if visual != null:
@@ -71,6 +80,17 @@ func _process(delta: float) -> void:
 
 func set_level(value: int) -> void:
 	level = clampi(value, 1, 3)
+
+
+func _clamp_above_floor() -> void:
+	if floor_ray == null:
+		return
+	floor_ray.force_raycast_update()
+	if not floor_ray.is_colliding():
+		return
+	var floor_y := floor_ray.get_collision_point().y
+	if global_position.y < floor_y + 0.42:
+		global_position.y = floor_y + 0.42
 
 
 func set_riding(value: bool, who: Node3D = null) -> void:
