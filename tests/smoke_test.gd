@@ -1384,7 +1384,22 @@ func _ready() -> void:
 	game.enter_final()
 	_check(game.in_final, "you can enter the final trial")
 	_check(game.final_boss_node != null, "the Eight-Stone Guardian appears")
-	game.final_boss_node.take_damage(99999.0)
+	var final_boss = game.final_boss_node
+	_check(final_boss.phase == 1, "the final boss starts in phase 1")
+	final_boss.take_damage(final_boss.max_hp * 0.34)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(final_boss.phase == 2, "the final boss enters phase 2 at two-thirds health")
+	final_boss._spawn_spike_wave()
+	_check(get_tree().get_nodes_in_group("final_spikes").size() >= 1,
+		"phase 2 raises spikes from the ground")
+	final_boss.take_damage(final_boss.max_hp * 0.34)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(final_boss.phase == 3, "the final boss enters phase 3 at one-third health")
+	_check(get_tree().get_nodes_in_group("final_army").size() >= 4,
+		"phase 3 summons an army")
+	final_boss.take_damage(99999.0)
 	_check(game.final_boss_defeated, "the Eight-Stone Guardian is defeated")
 	_check(game.hud.ending_panel.visible, "the ending screen appears")
 	_check(get_tree().paused, "the ending pauses the game")

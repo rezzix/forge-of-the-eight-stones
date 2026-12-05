@@ -520,6 +520,13 @@ starts to glow. Press **E** to step through and fight the **Eight-Stone Guardian
 You do **not** have to infuse the magic stones first. Infusing is still useful for
 extra weapon damage and battle powers, but it is optional.
 
+The Guardian fights in **three phases**:
+
+1. **Phase 1:** normal fighting until about two-thirds of its health is gone.
+2. **Phase 2:** it raises **spikes from the ground** until only one-third of
+   its health remains.
+3. **Phase 3:** it **summons an army** of monsters.
+
 Beat the Guardian and you get the **ending screen**. You can keep exploring or
 start a New Game. The ending is saved, so the Guardian stays defeated.
 
@@ -752,8 +759,9 @@ underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
 and waterfalls, **abandoned mines and the minecart ride**, **coal ore and the
 craftable torch**, all eight stones in one weapon, Dragon Treats and dragon
 levels, the Sky Village shop, random formations, uranium gear,
-both underground bosses, the final Guardian and ending, the final-arena Sky
-Portal, village life and quests,
+both underground bosses, the final Guardian and its three phases (normal,
+ground spikes and summoned army), the ending, the final-arena Sky Portal,
+village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the

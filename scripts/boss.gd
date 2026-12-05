@@ -44,6 +44,9 @@ var visual: Node3D
 var visual_base_scale := Vector3.ONE
 var returning_home := false
 var status_marker: MeshInstance3D
+var phase := 1
+var base_boss_name := ""
+var spike_timer := 0.0
 
 # Magic-stone effects that are ticking on this boss.
 var burn_time := 0.0
@@ -60,6 +63,7 @@ func _ready() -> void:
 	add_to_group("boss")
 	add_to_group("interactable")
 	hp = max_hp
+	base_boss_name = boss_name
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 18.0))
 	_build_body()
 
@@ -119,6 +123,9 @@ func _physics_process(delta: float) -> void:
 	_tick_status(delta)
 	if hp <= 0.0:
 		return
+
+	if final_boss:
+		_update_phases(delta)
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -200,6 +207,82 @@ func _use_ability(direction: Vector3) -> void:
 			player.apply_slow(1.5)
 			game.apply_dot(2.5, 4.0)
 			player.push(direction, 9.0)
+
+
+func _update_phases(delta: float) -> void:
+	if phase < 2 and hp <= max_hp * (2.0 / 3.0):
+		_enter_phase(2)
+	if phase < 3 and hp <= max_hp * (1.0 / 3.0):
+		_enter_phase(3)
+
+	if phase == 2:
+		spike_timer -= delta
+		if spike_timer <= 0.0:
+			spike_timer = 3.2
+			_spawn_spike_wave()
+
+
+func _enter_phase(new_phase: int) -> void:
+	phase = new_phase
+	if new_phase == 2:
+		boss_name = base_boss_name + "  ·  PHASE 2"
+		spike_timer = 0.7
+		game._log("The Guardian raises its claws — spikes burst from the ground!")
+	else:
+		boss_name = base_boss_name + "  ·  PHASE 3"
+		game.summon_final_army(global_position)
+		game._log("The Guardian summons its army!")
+	game.play_sound("roar")
+	_bounce()
+
+
+func _spawn_spike_wave() -> void:
+	if game == null or player == null or not is_instance_valid(player):
+		return
+	for i in 5:
+		var angle := TAU * float(i) / 5.0 + randf_range(-0.25, 0.25)
+		var distance := randf_range(3.0, 8.0)
+		var spot := player.global_position + Vector3(cos(angle) * distance, 0, sin(angle) * distance)
+		spot.y = home.y
+		var spike := Node3D.new()
+		spike.name = "FinalSpike"
+		game.add_child(spike)
+		spike.global_position = spot
+		spike.add_to_group("final_spikes")
+
+		var warning := MeshInstance3D.new()
+		var warning_disc := CylinderMesh.new()
+		warning_disc.top_radius = 1.6
+		warning_disc.bottom_radius = 1.6
+		warning_disc.height = 0.04
+		warning.mesh = warning_disc
+		warning.material_override = game._glow_material(Color(1.0, 0.25, 0.15), 1.6)
+		warning.position.y = 0.05
+		spike.add_child(warning)
+
+		var stone := MeshInstance3D.new()
+		stone.mesh = Shapes.pyramid(1.25, 2.5)
+		stone.material_override = game._material(Color(0.35, 0.16, 0.14))
+		spike.add_child(stone)
+		spike.scale = Vector3(1, 0.02, 1)
+		_grow_spike(spike, spot)
+
+
+func _grow_spike(spike: Node3D, spot: Vector3) -> void:
+	await get_tree().create_timer(0.35).timeout
+	if spike == null or not is_instance_valid(spike):
+		return
+	var tween := create_tween()
+	tween.tween_property(spike, "scale", Vector3.ONE, 0.35)
+	await get_tree().create_timer(0.42).timeout
+	if player != null and is_instance_valid(player):
+		if Vector2(player.global_position.x - spot.x,
+				player.global_position.z - spot.z).length() < 2.2:
+			player.take_damage(14.0)
+			game.play_sound("hit")
+	await get_tree().create_timer(0.5).timeout
+	if spike != null and is_instance_valid(spike):
+		spike.queue_free()
 
 
 func _face(direction: Vector3, delta: float) -> void:

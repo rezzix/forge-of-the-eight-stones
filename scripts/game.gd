@@ -3725,9 +3725,33 @@ func _spawn_final_boss() -> void:
 	final_boss_node = boss
 
 
+func summon_final_army(center: Vector3) -> void:
+	for i in 6:
+		var angle := TAU * float(i) / 6.0
+		var enemy = ENEMY_SCENE.instantiate()
+		enemy.game = self
+		enemy.form = ["spike", "crystal", "rock"][i % 3]
+		enemy.body_color = Color(0.32, 0.28, 0.4)
+		enemy.max_hp = 38.0
+		enemy.coin_reward = 12
+		enemy.home_center = Vector2(FINAL_ARENA_ORIGIN.x, FINAL_ARENA_ORIGIN.z)
+		enemy.home_size = Vector2(30.0, 30.0)
+		enemy.has_home = true
+		enemy.add_to_group("final_army")
+		add_child(enemy)
+		enemy.global_position = Vector3(
+			center.x + cos(angle) * 7.0,
+			FINAL_ARENA_ORIGIN.y + 1.0,
+			center.z + sin(angle) * 7.0
+		)
+
+
 func on_final_boss_defeated() -> void:
 	final_boss_defeated = true
 	ending_seen = true
+	for enemy in get_tree().get_nodes_in_group("final_army"):
+		if enemy != null and is_instance_valid(enemy):
+			enemy.queue_free()
 	save_game()
 	play_sound("quest")
 	_log("The Eight-Stone Guardian is defeated! A Sky Portal opens in the final arena!")
