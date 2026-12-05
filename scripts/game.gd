@@ -108,6 +108,14 @@ const MARKET_OFFERS := [
 	{"kind": "sell", "item": "coal", "amount": 5, "coins": 20},
 ]
 const MUSEUM_ITEMS := ["fish", "copper", "iron", "uranium", "sky_crystal", "hardwood"]
+const SKY_SHOP_POS := Vector3(492, 0, 0)
+const SKY_SHOP_OFFERS := [
+	{"kind": "buy", "item": "dragon_treat", "amount": 1, "coins": 18},
+	{"kind": "buy", "item": "bread", "amount": 2, "coins": 18},
+	{"kind": "buy", "item": "potion_heal", "amount": 1, "coins": 22},
+	{"kind": "sell", "item": "sky_crystal", "amount": 2, "coins": 50},
+	{"kind": "sell", "item": "egg", "amount": 3, "coins": 30},
+]
 const CAMPFIRE_POS := Vector3(11, 0, 11)
 const FARM_PLOTS := [
 	Vector3(20, 0, 20), Vector3(24, 0, 20),
@@ -156,6 +164,9 @@ const COOKING_RECIPES := [
 	{"id": "torch", "name": "Torch", "need": "coal", "amount": 1,
 		"extra": "wood", "extra_amount": 1, "verb": "Made",
 		"desc": "Carry it to light dark caves. Press R."},
+	{"id": "dragon_treat", "name": "Dragon Treat", "need": "milk", "amount": 1,
+		"extra": "berry", "extra_amount": 2, "verb": "Made",
+		"desc": "Feed it to your baby dragon for +1 level."},
 ]
 const VILLAGE_QUESTS := [
 	{"id": "village_fire", "name": "Stock the village fire",
@@ -301,6 +312,8 @@ var wolf_tamed := false
 var near_trader := false
 var near_market := false
 var near_museum := false
+var near_sky_shop := false
+var sky_merchant = null
 var active_shop := "trader"
 var market_keeper: Node3D = null
 var museum_donated: Dictionary = {}
@@ -339,6 +352,10 @@ var wind_guardian: Node3D = null
 var wind_boss_defeated := false
 var baby_dragon_hatched := false
 var riding_dragon := false
+var dragon_egg_waiting := false
+var dragon_level := 1
+var dragon_coin_timer := 30.0
+var near_pet_dragon := false
 var pet_dragon: Node3D = null
 var sky_elder = null
 var sky_nest_egg: Node3D = null
@@ -357,6 +374,7 @@ var weapon_length := 1.0
 var weapon_color := Color(0.85, 0.88, 0.96)
 var game_ready := false
 var current_save_slot := 1
+var save_name := "Adventure 1"
 var recipes: Array = []
 var near_forge := false
 var near_cave_entrance := false
@@ -364,6 +382,11 @@ var near_cave_exit := false
 var in_cave := false
 var cave_bumps: Array = []
 var torch_on := false
+var near_minecart := false
+var minecart: Node3D = null
+var minecart_riding := false
+var minecart_path: Array = []
+var minecart_distance := 0.0
 var in_thunder := false
 var in_poison := false
 var near_thunder_entrance := false
@@ -1471,6 +1494,18 @@ func _build_sky_village() -> void:
 	_add_box(stall, Vector3(0, 2.45, 0), Vector3(4.6, 0.18, 2.3), Color(0.92, 0.74, 0.38))
 	_add_box(stall, Vector3(0, 0.45, 0), Vector3(3.0, 0.85, 1.5), Color(0.5, 0.32, 0.18))
 
+	sky_merchant = VILLAGER_SCRIPT.new()
+	sky_merchant.game = self
+	sky_merchant.villager_name = "Lumi the Sky Trader"
+	sky_merchant.body_color = Color(0.45, 0.8, 0.85)
+	sky_merchant.lines = [
+		"Dragon Treats! Made from milk and berries, loved by baby dragons.",
+		"Sky crystals buy a good price up here.",
+	]
+	sky_merchant.position = SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(42, 0, 2.4)
+	add_child(sky_merchant)
+	sky_merchant.add_to_group("sky_merchant")
+
 	# The nest at the edge of the village.
 	var nest := Node3D.new()
 	nest.name = "DragonNest"
@@ -1979,11 +2014,63 @@ func _build_abandoned_mines(cave: Node3D) -> void:
 		_add_abandoned_mine_ore(cave, mine, Vector3(-4.2, 0, 1.8), "coal")
 		_add_abandoned_mine_ore(cave, mine, Vector3(4.2, 0, 0.2), "coal")
 		_add_abandoned_mine_ore(cave, mine, Vector3(2.2, 0, 4.2), "iron")
+		if index == 0:
+			_build_minecart_ride(cave, mine)
 		_add_world_label(
 			"ABANDONED MINE",
 			CAVE_ORIGIN + mine.position + Vector3(0, 6.0, 0),
 			Color(0.95, 0.75, 0.42), 70.0
 		)
+
+
+func _build_minecart_ride(cave: Node3D, mine: Node3D) -> void:
+	# A small rail loop beside the first mine. Press E near the cart to ride.
+	var loop := [
+		Vector2(-14, -8), Vector2(0, -15), Vector2(14, -8),
+		Vector2(14, 8), Vector2(0, 15), Vector2(-14, 8),
+	]
+	for i in loop.size():
+		var a: Vector2 = loop[i]
+		var b: Vector2 = loop[(i + 1) % loop.size()]
+		var delta := b - a
+		var length := delta.length()
+		if length < 0.1:
+			continue
+		var segment := Node3D.new()
+		segment.position = Vector3((a.x + b.x) * 0.5, 0.12, (a.y + b.y) * 0.5)
+		segment.rotation.y = -atan2(delta.y, delta.x)
+		mine.add_child(segment)
+		for side in [-0.82, 0.82]:
+			_add_box(segment, Vector3(0, 0, side), Vector3(length, 0.1, 0.12),
+				Color(0.42, 0.44, 0.48))
+		var sleepers := int(length / 2.0)
+		for step in sleepers:
+			var x := -length * 0.5 + (float(step) + 0.5) * (length / float(sleepers))
+			_add_box(segment, Vector3(x, 0.03, 0), Vector3(0.28, 0.1, 2.1),
+				Color(0.3, 0.2, 0.12))
+
+	minecart_path.clear()
+	for point in loop:
+		var world := mine.to_global(Vector3(point.x, 0, point.y))
+		minecart_path.append(Vector3(
+			world.x, CAVE_ORIGIN.y + _cave_floor_height(world.x, world.z) + 0.72, world.z
+		))
+
+	minecart = Node3D.new()
+	minecart.name = "RideableMinecart"
+	minecart.add_to_group("minecart")
+	add_child(minecart)
+	minecart.global_position = minecart_path[0]
+	_add_box(minecart, Vector3(0, 0.45, 0), Vector3(2.0, 0.9, 2.6),
+		Color(0.38, 0.26, 0.17))
+	_add_box(minecart, Vector3(0, 0.98, 0), Vector3(2.1, 0.16, 2.7),
+		Color(0.52, 0.36, 0.21))
+	for x in [-0.78, 0.78]:
+		for z in [-0.9, 0.9]:
+			_add_box(minecart, Vector3(x, 0.12, z), Vector3(0.25, 0.24, 0.25),
+				Color(0.12, 0.12, 0.14))
+	_add_box(minecart, Vector3(0, 1.15, -0.8), Vector3(0.12, 0.5, 0.12),
+		Color(0.35, 0.25, 0.45))
 
 
 func _add_abandoned_mine_ore(cave: Node3D, mine: Node3D, local_pos: Vector3, kind: String) -> void:
@@ -3481,12 +3568,38 @@ func on_sky_boss_defeated() -> void:
 	sky_dragon_defeated = true
 	add_item("sky_crystal", 6)
 	add_item("dragon_egg", 1)
+	if count_item("dragon_egg") <= 0:
+		# Make sure a full bag can never steal the DLC reward.
+		dragon_egg_waiting = true
 	_refresh_sky_village_state()
 	save_game()
 	play_sound("quest")
 	_log("The Sky Dragon is defeated! It dropped a glowing Dragon Egg!")
 	if hud != null:
 		hud.show_dlc_ending()
+
+
+func feed_dragon() -> void:
+	if not baby_dragon_hatched or pet_dragon == null:
+		_log("Hatch your baby dragon first.")
+		return
+	if dragon_level >= 3:
+		_log("Your baby dragon is already fully grown!")
+		return
+	if count_item("dragon_treat") <= 0:
+		_log("Your baby dragon wants a Dragon Treat (1 milk + 2 berries at the campfire).")
+		return
+	remove_item("dragon_treat", 1)
+	dragon_level += 1
+	if pet_dragon.has_method("set_level"):
+		pet_dragon.set_level(dragon_level)
+	save_game()
+	play_sound("quest")
+	_log("Your baby dragon grew to level %d! %s" % [
+		dragon_level,
+		"Brighter light and faster flying." if dragon_level == 2
+		else "Bigger wings and the fastest flight."
+	])
 
 
 func hatch_dragon_egg() -> void:
@@ -3496,13 +3609,16 @@ func hatch_dragon_egg() -> void:
 	if not sky_dragon_defeated:
 		_log("The nest is cold. Beat the Sky Dragon first!")
 		return
-	if count_item("dragon_egg") <= 0:
+	if count_item("dragon_egg") <= 0 and not dragon_egg_waiting:
 		# Catch up for an older save, or if the bag was full during the drop.
 		add_item("dragon_egg", 1)
-	if count_item("dragon_egg") <= 0:
+	if count_item("dragon_egg") > 0:
+		remove_item("dragon_egg", 1)
+	elif dragon_egg_waiting:
+		dragon_egg_waiting = false
+	else:
 		_log("Your bag is full! Make room for the Dragon Egg.")
 		return
-	remove_item("dragon_egg", 1)
 	baby_dragon_hatched = true
 	_spawn_baby_dragon()
 	_refresh_sky_village_state()
@@ -3522,6 +3638,8 @@ func _spawn_baby_dragon() -> void:
 	pet_dragon = dragon
 	if player != null:
 		dragon.global_position = player.global_position + Vector3(2.0, 2.2, 2.0)
+	if dragon.has_method("set_level"):
+		dragon.set_level(dragon_level)
 
 
 func _refresh_sky_village_state() -> void:
@@ -3529,7 +3647,8 @@ func _refresh_sky_village_state() -> void:
 	if sky_beacon_light != null:
 		sky_beacon_light.light_energy = 4.0 if sky_dragon_defeated else 0.4
 	if sky_nest_egg != null:
-		sky_nest_egg.visible = not baby_dragon_hatched and count_item("dragon_egg") > 0
+		sky_nest_egg.visible = not baby_dragon_hatched \
+			and (count_item("dragon_egg") > 0 or dragon_egg_waiting)
 
 
 func final_portal_open() -> bool:
@@ -3600,6 +3719,8 @@ func on_final_boss_defeated() -> void:
 
 
 func enter_dive() -> void:
+	if minecart_riding:
+		dismount_minecart()
 	if riding_dragon:
 		dismount_dragon()
 	player.global_position = DIVE_ORIGIN + DIVE_ARRIVAL
@@ -5051,6 +5172,7 @@ func _process(delta: float) -> void:
 	near_trader = false
 	near_market = false
 	near_museum = false
+	near_sky_shop = false
 	if not in_cave and not in_dive and not in_final and not in_sky:
 		near_market = Vector2(
 			player.global_position.x - MARKET_POS.x,
@@ -5060,6 +5182,11 @@ func _process(delta: float) -> void:
 			player.global_position.x - MUSEUM_POS.x,
 			player.global_position.z - MUSEUM_POS.z
 		).length() < 9.0
+	if in_sky:
+		near_sky_shop = Vector2(
+			player.global_position.x - (SKY_ORIGIN.x + SKY_SHOP_POS.x),
+			player.global_position.z - (SKY_ORIGIN.z + SKY_SHOP_POS.z)
+		).length() < 7.0
 	if trader != null and is_instance_valid(trader) and not in_cave and not in_dive and not in_final and not in_sky:
 		near_trader = Vector2(
 			player.global_position.x - trader.global_position.x,
@@ -5157,6 +5284,21 @@ func _process(delta: float) -> void:
 				closest_villager = d
 				near_villager = villager
 
+	near_pet_dragon = false
+	if baby_dragon_hatched and pet_dragon != null and is_instance_valid(pet_dragon) \
+			and not riding_dragon and not in_dive:
+		near_pet_dragon = Vector2(
+			player.global_position.x - pet_dragon.global_position.x,
+			player.global_position.z - pet_dragon.global_position.z
+		).length() < 3.8
+
+	near_minecart = false
+	if in_cave and minecart != null and is_instance_valid(minecart) and not minecart_riding:
+		near_minecart = Vector2(
+			player.global_position.x - minecart.global_position.x,
+			player.global_position.z - minecart.global_position.z
+		).length() < 5.0
+
 	if hud.forge_panel.visible:
 		if not near_forge or Input.is_action_just_pressed("ui_cancel"):
 			hud.toggle_forge()
@@ -5164,7 +5306,13 @@ func _process(delta: float) -> void:
 		if not near_forge or Input.is_action_just_pressed("ui_cancel"):
 			hud.close_design()
 	if hud.shop_panel.visible:
-		var shop_near := near_market if active_shop == "market" else near_trader
+		var shop_near := false
+		if active_shop == "market":
+			shop_near = near_market
+		elif active_shop == "sky":
+			shop_near = near_sky_shop
+		else:
+			shop_near = near_trader
 		if not shop_near or Input.is_action_just_pressed("ui_cancel"):
 			hud.close_shop()
 	var tank_time := Time.get_ticks_msec() * 0.001
@@ -5201,10 +5349,14 @@ func _process(delta: float) -> void:
 			hud.close_design()
 		elif hud.inventory_panel.visible:
 			hud.toggle_inventory()
+		elif minecart_riding:
+			toggle_minecart_ride()
 		elif near_chest >= 0:
 			hud.toggle_chest(near_chest)
 		elif near_forge:
 			hud.toggle_forge()
+		elif near_sky_shop:
+			open_shop("sky")
 		elif near_market:
 			open_shop("market")
 		elif near_trader:
@@ -5225,6 +5377,8 @@ func _process(delta: float) -> void:
 			fish()
 		elif near_farm_animal != null:
 			near_farm_animal.collect()
+		elif near_pet_dragon:
+			feed_dragon()
 		elif near_treasure >= 0:
 			collect_treasure(near_treasure)
 		elif near_sky_portal:
@@ -5258,12 +5412,26 @@ func _process(delta: float) -> void:
 			enter_cave()
 		elif near_cave_exit:
 			leave_cave()
+		elif near_minecart:
+			toggle_minecart_ride()
 
 	if Input.is_action_just_pressed("torch") and (hud == null or not hud.menu_open()):
 		toggle_torch()
 
 	if Input.is_action_just_pressed("ride") and (hud == null or not hud.menu_open()):
 		toggle_dragon_ride()
+
+	if baby_dragon_hatched and dragon_level >= 2:
+		dragon_coin_timer -= delta
+		if dragon_coin_timer <= 0.0:
+			dragon_coin_timer = 35.0
+			add_coins(dragon_level)
+			_log("Your baby dragon found %d shiny coin%s!" % [
+				dragon_level, "" if dragon_level == 1 else "s"
+			])
+
+	if minecart_riding:
+		_update_minecart(delta)
 
 	if Input.is_action_just_pressed("teleport"):
 		teleport_to_forge()
@@ -5401,6 +5569,9 @@ func toggle_torch() -> void:
 
 
 func toggle_dragon_ride() -> void:
+	if minecart_riding:
+		_log("Hop off the minecart first.")
+		return
 	if not baby_dragon_hatched or pet_dragon == null or not is_instance_valid(pet_dragon):
 		_log("Hatch your baby dragon in Sky Village first.")
 		return
@@ -5431,7 +5602,58 @@ func dismount_dragon() -> void:
 	_log("You hop off your baby dragon.")
 
 
+func toggle_minecart_ride() -> void:
+	if minecart == null or not is_instance_valid(minecart):
+		return
+	if minecart_riding:
+		dismount_minecart()
+		return
+	if riding_dragon:
+		_log("Hop off your baby dragon first.")
+		return
+	if not in_cave:
+		return
+	minecart_riding = true
+	minecart_distance = 0.0
+	player.set_cart_riding(true)
+	player.global_position = minecart.global_position + Vector3(0, 1.15, 0)
+	player.velocity = Vector3.ZERO
+	play_sound("coin")
+	_log("You hop into the old minecart. Press E to hop off.")
+
+
+func dismount_minecart() -> void:
+	if not minecart_riding:
+		return
+	minecart_riding = false
+	if player != null:
+		player.set_cart_riding(false)
+		player.global_position = minecart.global_position + Vector3(3.0, 1.2, 0.0)
+		player.velocity = Vector3.ZERO
+	_log("You hop out of the minecart.")
+
+
+func _update_minecart(delta: float) -> void:
+	if not minecart_riding or minecart_path.is_empty() or minecart == null:
+		return
+	minecart_distance += delta * 0.75
+	var count := minecart_path.size()
+	var wrapped := fmod(minecart_distance, float(count))
+	var index := int(wrapped)
+	var next := (index + 1) % count
+	var position: Vector3 = minecart_path[index].lerp(minecart_path[next], wrapped - float(index))
+	minecart.global_position = position
+	var direction: Vector3 = minecart_path[next] - minecart_path[index]
+	direction.y = 0.0
+	if direction.length() > 0.1:
+		minecart.rotation.y = atan2(-direction.x, -direction.z)
+	player.global_position = position + Vector3(0, 1.15, 0)
+	player.velocity = Vector3.ZERO
+
+
 func teleport_to_forge() -> void:
+	if minecart_riding:
+		dismount_minecart()
 	if riding_dragon:
 		dismount_dragon()
 	player.global_position = FORGE_POS + Vector3(0, 1.4, 7.0)
@@ -5791,6 +6013,7 @@ func item_label(item: String) -> String:
 		"iron": return "Iron"
 		"coal": return "Coal"
 		"torch": return "Torch"
+		"dragon_treat": return "Dragon Treat"
 		"wheat": return "Wheat"
 		"carrot": return "Carrot"
 		"wheat_seed": return "Wheat Seeds"
@@ -5829,6 +6052,7 @@ func item_color(item: String) -> Color:
 		"copper": return Color(0.95, 0.62, 0.34)
 		"coal": return Color(0.16, 0.16, 0.18)
 		"torch": return Color(1.0, 0.6, 0.2)
+		"dragon_treat": return Color(0.55, 0.95, 1.0)
 		"wheat": return Color(0.95, 0.82, 0.3)
 		"carrot": return Color(0.95, 0.48, 0.16)
 		"wheat_seed": return Color(0.8, 0.7, 0.3)
@@ -6448,16 +6672,26 @@ func open_shop(kind: String) -> void:
 
 
 func shop_offers() -> Array:
-	return MARKET_OFFERS if active_shop == "market" else TRADER_OFFERS
+	if active_shop == "market":
+		return MARKET_OFFERS
+	if active_shop == "sky":
+		return SKY_SHOP_OFFERS
+	return TRADER_OFFERS
 
 
 func shop_title() -> String:
-	return "VILLAGE MARKET" if active_shop == "market" else "THE WANDERING TRADER"
+	if active_shop == "market":
+		return "VILLAGE MARKET"
+	if active_shop == "sky":
+		return "SKY VILLAGE MARKET"
+	return "THE WANDERING TRADER"
 
 
 func shop_description() -> String:
 	if active_shop == "market":
 		return "Nora's stall: seeds, bread and fair prices for farm produce."
+	if active_shop == "sky":
+		return "Lumi's cloud stall: dragon treats, bread, potions and sky-crystal trades."
 	return "A traveller with a heavy backpack. Prices are fair... mostly."
 
 
@@ -6631,6 +6865,7 @@ func _prepare_save_slots() -> void:
 	if _is_test_run():
 		current_save_slot = 1
 		clear_test_saves()
+		save_name = "Adventure 1"
 		_save_profile()
 		return
 	_migrate_legacy_save()
@@ -6638,6 +6873,7 @@ func _prepare_save_slots() -> void:
 	var pending := int(profile.get("new_slot", 0))
 	if pending >= 1 and pending <= SAVE_SLOT_COUNT:
 		current_save_slot = pending
+		save_name = "Adventure %d" % current_save_slot
 		_save_profile()
 		return
 	var last := int(profile.get("last_slot", 0))
@@ -6646,6 +6882,8 @@ func _prepare_save_slots() -> void:
 	else:
 		var latest := _latest_save_slot()
 		current_save_slot = latest if latest > 0 else 1
+	if not slot_exists(current_save_slot):
+		save_name = "Adventure %d" % current_save_slot
 	_save_profile()
 
 
@@ -6679,6 +6917,7 @@ func list_save_slots() -> Array:
 					entry["coins"] = int(data.get("coins", 0))
 					entry["stones"] = stones
 					entry["bosses"] = int((data.get("defeated_temples", {}) as Dictionary).size())
+					entry["name"] = String(data.get("save_name", "Adventure %d" % i))
 				else:
 					entry["corrupt"] = true
 		result.append(entry)
@@ -6697,6 +6936,31 @@ func save_to_slot(slot: int) -> bool:
 	if slot < 1 or slot > SAVE_SLOT_COUNT:
 		return false
 	save_game(slot)
+	return true
+
+
+func rename_save_slot(slot: int, new_name: String) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT or not slot_exists(slot):
+		return false
+	var clean := new_name.strip_edges().left(28)
+	if clean == "":
+		clean = "Adventure %d" % slot
+	if slot == current_save_slot:
+		save_name = clean
+	var file := FileAccess.open(save_slot_path(slot), FileAccess.READ)
+	if file == null:
+		return false
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (parsed is Dictionary):
+		return false
+	var data: Dictionary = parsed
+	data["save_name"] = clean
+	var out := FileAccess.open(save_slot_path(slot), FileAccess.WRITE)
+	if out == null:
+		return false
+	out.store_string(JSON.stringify(data, "\t"))
+	out.close()
 	return true
 
 
@@ -6724,6 +6988,7 @@ func start_new_game(slot: int = -1) -> bool:
 		_log("All %d save slots are full. Delete one first." % SAVE_SLOT_COUNT)
 		return false
 	current_save_slot = target
+	save_name = "Adventure %d" % target
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
 	_write_profile({"new_slot": target})
 	get_tree().paused = false
@@ -6742,6 +7007,7 @@ func save_game(slot: int = -1) -> void:
 
 	var data := {
 		"version": 1,
+		"save_name": save_name,
 		"coins": coins,
 		"health": health,
 		"hunger": hunger,
@@ -6759,6 +7025,8 @@ func save_game(slot: int = -1) -> void:
 		"sky_dragon_defeated": sky_dragon_defeated,
 		"wind_boss_defeated": wind_boss_defeated,
 		"baby_dragon_hatched": baby_dragon_hatched,
+		"dragon_egg_waiting": dragon_egg_waiting,
+		"dragon_level": dragon_level,
 		"torch_on": torch_on,
 		"ending_seen": ending_seen,
 		"farm": farm_state,
@@ -6807,6 +7075,7 @@ func load_game(slot: int = -1) -> bool:
 		return false
 	var data: Dictionary = parsed
 
+	save_name = String(data.get("save_name", "Adventure %d" % current_save_slot))
 	coins = int(data.get("coins", START_COINS))
 	health = clampf(float(data.get("health", MAX_HEALTH)), 1.0, MAX_HEALTH)
 	hunger = clampf(float(data.get("hunger", MAX_HUNGER)), 0.0, MAX_HUNGER)
@@ -6821,6 +7090,8 @@ func load_game(slot: int = -1) -> bool:
 	sky_dragon_defeated = bool(data.get("sky_dragon_defeated", false))
 	wind_boss_defeated = bool(data.get("wind_boss_defeated", false))
 	baby_dragon_hatched = bool(data.get("baby_dragon_hatched", false))
+	dragon_egg_waiting = bool(data.get("dragon_egg_waiting", false))
+	dragon_level = clampi(int(data.get("dragon_level", 1)), 1, 3)
 	torch_on = bool(data.get("torch_on", false))
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
@@ -7043,18 +7314,28 @@ func current_goal() -> String:
 func current_prompt() -> String:
 	if hud != null and hud.menu_open():
 		return "Click what you need, or press E to close"
+	if minecart_riding:
+		return "MINECART RIDE  ·  E to hop off"
 	if riding_dragon:
 		return "RIDING YOUR BABY DRAGON  ·  Space climb · Shift dive · Y dismount"
 	if near_chest >= 0:
 		return "Press E to open the chest"
 	if near_forge:
 		return "Press E to use the Forge"
+	if near_sky_shop:
+		return "Press E to shop at the Sky Village Market"
 	if near_market:
 		return "Press E to shop at the Village Market"
 	if near_trader:
 		return "Press E to trade with the wandering trader"
 	if near_museum:
 		return museum_prompt()
+	if near_pet_dragon:
+		if dragon_level >= 3:
+			return "Your baby dragon is fully grown and very proud of you"
+		if count_item("dragon_treat") > 0:
+			return "Press E to feed your baby dragon a Dragon Treat"
+		return "Your baby dragon wants a Dragon Treat (milk + 2 berries)"
 	if near_villager != null:
 		return "Press E to talk to %s" % near_villager.villager_name
 	if near_wolf:
@@ -7121,6 +7402,8 @@ func current_prompt() -> String:
 		return "Press E to go down into the cave"
 	if near_cave_exit:
 		return "Press E to climb back up"
+	if near_minecart:
+		return "Press E to ride the abandoned minecart"
 	if player != null and is_in_water(player.global_position):
 		return "Swimming  ·  hold Shift to swim faster"
 	if in_safe_zone():

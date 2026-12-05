@@ -39,6 +39,7 @@ var torch: Node3D
 var torch_light: OmniLight3D
 var torch_on := false
 var mounted := false
+var cart_riding := false
 
 # 0 = sword in the right hand, 1 = pickaxe in the left, 2 = shield in the left.
 var active_hand := 0
@@ -141,6 +142,9 @@ func _kick() -> void:
 
 # ------------------------------------------------------------------ MOVING --
 func _move(delta: float) -> void:
+	if cart_riding:
+		velocity = Vector3.ZERO
+		return
 	if mounted:
 		_move_mounted(delta)
 		return
@@ -184,6 +188,8 @@ func _move_mounted(delta: float) -> void:
 	var direction := camera_pivot.global_basis * Vector3(input.x, 0.0, input.y)
 	direction.y = 0.0
 	var speed := run_speed * 1.15
+	if game != null:
+		speed *= 1.0 + float(game.dragon_level - 1) * 0.1
 	if direction.length() > 0.1:
 		direction = direction.normalized()
 		velocity.x = move_toward(velocity.x, direction.x * speed, 34.0 * delta)
@@ -205,6 +211,12 @@ func _move_mounted(delta: float) -> void:
 func set_mounted(value: bool) -> void:
 	mounted = value
 	if mounted:
+		velocity = Vector3.ZERO
+
+
+func set_cart_riding(value: bool) -> void:
+	cart_riding = value
+	if cart_riding:
 		velocity = Vector3.ZERO
 
 

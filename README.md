@@ -437,6 +437,7 @@ You can have up to **5 different saves**. Open **Escape → SAVE SLOTS** to:
 - **SAVE HERE** and keep the current game in another slot
 - **DELETE** a save (press DELETE twice to confirm)
 - **NEW SAVE** to start a fresh adventure
+- **NAME** a save and press **SAVE NAME**
 
 If all 5 slots are full, **NEW SAVE** opens the slots menu and asks you to delete
 one first. The game remembers the last slot you used and loads it next time. Your
@@ -506,6 +507,8 @@ The underground is a round pizza of **four connected cave biomes**:
   real ground, so you can wade through the shallow water or cross the bridge.
 - **Three abandoned mines** sit in the Normal Cave, with broken wooden frames,
   old rails, tipped minecarts, lanterns and leftover **coal and iron ore**.
+  The first mine has a **rideable minecart** on a rail loop — press **E** beside
+  it to ride, and **E** again to hop off.
 - The minimap switches to the **underground map** and shows the wavy coloured
   caves, the exit pad and both underground bosses.
 
@@ -552,8 +555,23 @@ dark caves. It is saved with your game, so it comes back when you load.
 flaps upward, **Shift** dives, and **Y** hops off. This makes crossing the Sky
 Islands and exploring high places much more fun.
 
+**Feed it:** make a **Dragon Treat** at the campfire from **1 milk + 2 berries**,
+or buy one at the Sky Village shop. Stand beside the dragon and press **E**.
+Each treat raises its level:
+
+- **Level 2:** brighter light, faster following and it finds a few shiny coins.
+- **Level 3:** bigger wings, stronger light and the fastest flight.
+
+The dragon’s level is saved with your game.
+
 A return pad takes you home, and falling off an island drops you safely back on
 the main one.
+
+### Sky Village shop
+
+The market stall in Sky Village is run by **Lumi the Sky Trader**. Press **E**
+beside it to buy **Dragon Treats**, bread and healing potions, or sell spare
+**Sky Crystals** and eggs for coins.
 
 ### Minimap
 
@@ -725,8 +743,9 @@ teleporting, drawn armour, the wandering trader and his shop, the Village
 Market, the Museum and its fish tank, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
 underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
-and waterfalls, **abandoned mines**, **coal ore and the craftable torch**, all
-eight stones in one weapon, random formations, uranium gear,
+and waterfalls, **abandoned mines and the minecart ride**, **coal ore and the
+craftable torch**, all eight stones in one weapon, Dragon Treats and dragon
+levels, the Sky Village shop, random formations, uranium gear,
 both underground bosses, the final Guardian and ending, the final-arena Sky
 Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,
@@ -734,8 +753,9 @@ diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
 Sky Islands DLC, the ten-times-bigger sky world, the Wind Temple and Wind
 Guardian, Sky Village, the Sky Dragon and its Dragon Egg, the baby dragon,
-riding and flying on the baby dragon, the pause menu, five save slots, sound and
-music, and saving and loading. It prints
+riding and flying on the baby dragon, Dragon Treats and levels, the Sky Village
+shop, the minecart ride, the pause menu, five named save slots, sound and music,
+and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

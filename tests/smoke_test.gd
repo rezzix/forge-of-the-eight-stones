@@ -585,6 +585,29 @@ func _ready() -> void:
 		_check(game.count_item("coal") > coal_before, "coal ore drops coal")
 	_check(get_tree().get_nodes_in_group("abandoned_mine").size() >= 3,
 		"the cave has abandoned mines")
+	_check(game.minecart != null and is_instance_valid(game.minecart),
+		"one abandoned mine has a rideable minecart")
+	if game.minecart != null:
+		game.player.global_position = game.minecart.global_position + Vector3(0, 1.2, 2)
+		game.player.velocity = Vector3.ZERO
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(game.near_minecart, "you can walk up to the minecart")
+		var cart_start: Vector3 = game.minecart.global_position
+		game.toggle_minecart_ride()
+		_check(game.minecart_riding and game.player.cart_riding,
+			"you can ride the minecart")
+		for i in 20:
+			await get_tree().process_frame
+		_check(game.minecart.global_position.distance_to(cart_start) > 0.1,
+			"the minecart rolls along its rails")
+		_check(game.player.global_position.distance_to(game.minecart.global_position) < 3.0,
+			"the player rides with the minecart")
+		_check(game.current_prompt().contains("MINECART"),
+			"the minecart shows its hop-off prompt")
+		game.toggle_minecart_ride()
+		_check(not game.minecart_riding and not game.player.cart_riding,
+			"you can hop out of the minecart")
 
 	var shares := {}
 	for biome in game.UNDERGROUND_BIOMES:
@@ -1107,6 +1130,18 @@ func _ready() -> void:
 		_check(not game.torch_on and not game.player.torch.visible,
 			"the torch can be put away")
 
+	game.add_item("milk", 1)
+	game.add_item("berry", 2)
+	var treat_index := -1
+	for i in game.COOKING_RECIPES.size():
+		if String(game.COOKING_RECIPES[i]["id"]) == "dragon_treat":
+			treat_index = i
+	_check(treat_index >= 0, "milk and berries can make a Dragon Treat")
+	if treat_index >= 0:
+		game.cook(treat_index)
+		_check(game.count_item("dragon_treat") == 1,
+			"a Dragon Treat is made at the campfire")
+
 	# --- farming ------------------------------------------------------------
 	game.player.global_position = game.FARM_PLOTS[0] + Vector3(0, 1.2, 1)
 	await get_tree().process_frame
@@ -1222,8 +1257,14 @@ func _ready() -> void:
 	_check(game.wolf.stay, "the wolf stay command comes back after loading")
 	_check(game.weather == "snow", "weather comes back after loading")
 
+	game.save_name = "Dragon Quest"
 	game.save_game(2)
 	_check(game.slot_exists(2), "a second save slot can be written")
+	_check(String(game.list_save_slots()[1].get("name", "")) == "Dragon Quest",
+		"a save keeps its name")
+	_check(game.rename_save_slot(2, "Sky Adventure"), "a save slot can be renamed")
+	_check(String(game.list_save_slots()[1].get("name", "")) == "Sky Adventure",
+		"the new save name is shown")
 	_check(game.list_save_slots().size() == 5, "the save menu knows about five slots")
 	_check(game.next_free_save_slot() == 3, "the next free save slot is found")
 	game.save_game(3)
@@ -1373,6 +1414,23 @@ func _ready() -> void:
 	_check(game.sky_elder != null, "Elder Sol waits in Sky Village")
 	_check(game.sky_dragon != null, "the Sky Dragon appears")
 	_check(game.wind_guardian != null, "the Wind Guardian appears")
+
+	game.remove_item("stone", game.count_item("stone"))
+	game.player.global_position = game.SKY_ORIGIN + game.SKY_SHOP_POS + Vector3(0, 1.2, 2)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	_check(game.near_sky_shop, "you can find the Sky Village shop")
+	game.open_shop("sky")
+	_check(game.hud.shop_panel.visible, "the Sky Village shop opens")
+	_check(game.hud.shop_title_label.text.contains("SKY VILLAGE"),
+		"the Sky Village shop has its own title")
+	var sky_treats: int = game.count_item("dragon_treat")
+	game.shop_trade(0)
+	_check(game.count_item("dragon_treat") > sky_treats,
+		"the Sky Village shop sells Dragon Treats")
+	game.hud.close_shop()
+	for i in game.SLOT_COUNT:
+		game.slots[i] = null
 	var sky_before: int = game.count_item("sky_crystal")
 	var egg_before: int = game.count_item("dragon_egg")
 	game.sky_dragon.take_damage(99999.0)
@@ -1412,6 +1470,21 @@ func _ready() -> void:
 		and game.pet_dragon.global_position.distance_to(game.player.global_position) < 20.0,
 		"the baby dragon follows you")
 
+	game.remove_item("stone", game.count_item("stone"))
+	game.add_item("dragon_treat", 2)
+	game.player.global_position = game.pet_dragon.global_position + Vector3(0, 1.2, 1)
+	await get_tree().process_frame
+	_check(game.near_pet_dragon, "you can stand beside the baby dragon")
+	_check(game.current_prompt().contains("Dragon Treat"),
+		"the baby dragon asks for a treat")
+	game.feed_dragon()
+	_check(game.dragon_level == 2 and game.pet_dragon.level == 2,
+		"a Dragon Treat levels up the baby dragon")
+	game.feed_dragon()
+	_check(game.dragon_level == 3, "the baby dragon can reach level three")
+	game.feed_dragon()
+	_check(game.dragon_level == 3, "the baby dragon stops at level three")
+
 	game.toggle_dragon_ride()
 	_check(game.riding_dragon and game.player.mounted,
 		"you can ride the baby dragon")
@@ -1435,9 +1508,12 @@ func _ready() -> void:
 	_check(not game.in_final and not game.in_sky, "you can leave the final arena")
 
 	# --- save the new DLC and museum state -----------------------------------
+	game.save_name = "Final Test"
 	game.save_game()
 	_check(game.load_game(), "the new DLC save loads")
+	_check(game.save_name == "Final Test", "the save name comes back after loading")
 	_check(game.baby_dragon_hatched, "the hatched baby dragon is saved")
+	_check(game.dragon_level == 3, "the baby dragon's level is saved")
 	_check(game.pet_dragon != null, "the baby dragon comes back after loading")
 	_check(game.wind_boss_defeated, "the Wind Temple stays beaten after loading")
 	_check(game.museum_donated.has("fish"), "museum donations are saved")

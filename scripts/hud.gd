@@ -72,6 +72,8 @@ var save_slots_panel: PanelContainer
 var save_slots_title: Label
 var save_slots_hint: Label
 var save_slots_list: VBoxContainer
+var save_name_edit: LineEdit
+var rename_slot := 0
 var delete_armed_slot := 0
 var ending_panel: PanelContainer
 var ending_message: Label
@@ -160,9 +162,11 @@ func _process(delta: float) -> void:
 	else:
 		pet_lines.append("Wolf: wild in the Forest  ·  press E near it to tame it")
 	if game.riding_dragon:
-		pet_lines.append("Baby Dragon: carrying you  ·  Space up · Shift down · Y dismount")
+		pet_lines.append("Baby Dragon Lv %d: carrying you  ·  Space up · Shift down · Y dismount" % game.dragon_level)
 	elif game.baby_dragon_hatched:
-		pet_lines.append("Baby Dragon: following  ·  Y to ride  ·  lights up dark caves")
+		pet_lines.append("Baby Dragon Lv %d: following  ·  Y to ride  ·  %d treats" % [
+			game.dragon_level, game.count_item("dragon_treat")
+		])
 	elif game.count_item("dragon_egg") > 0:
 		pet_lines.append("Dragon Egg: take it to the Sky Village nest")
 	if game.count_item("torch") > 0:
@@ -1286,6 +1290,23 @@ func _build_save_slots() -> void:
 	save_slots_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(save_slots_hint)
 
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	box.add_child(name_row)
+	name_row.add_child(_label("Save name:", 13, Color(0.82, 0.88, 1.0)))
+	save_name_edit = LineEdit.new()
+	save_name_edit.placeholder_text = "Name this adventure"
+	save_name_edit.custom_minimum_size = Vector2(320, 34)
+	save_name_edit.max_length = 28
+	save_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_row.add_child(save_name_edit)
+	var rename_button := Button.new()
+	rename_button.text = "SAVE NAME"
+	rename_button.custom_minimum_size = Vector2(120, 34)
+	rename_button.focus_mode = Control.FOCUS_NONE
+	rename_button.pressed.connect(_rename_selected_save)
+	name_row.add_child(rename_button)
+
 	save_slots_list = VBoxContainer.new()
 	save_slots_list.add_theme_constant_override("separation", 6)
 	box.add_child(save_slots_list)
@@ -1316,6 +1337,8 @@ func open_save_slots(message: String = "") -> void:
 	close_menus()
 	save_slots_panel.visible = true
 	delete_armed_slot = 0
+	rename_slot = game.current_save_slot
+	save_name_edit.text = game.save_name
 	refresh_save_slots()
 	if message != "":
 		save_slots_hint.text = message
@@ -1358,8 +1381,9 @@ func refresh_save_slots() -> void:
 			if bool(entry.get("corrupt", false)):
 				label_text = "Slot %d — damaged save" % slot
 			else:
-				label_text = "Slot %d — Day %d · %d coins · %d/8 stones" % [
-					slot, int(entry.get("day", 1)), int(entry.get("coins", 0)),
+				label_text = "Slot %d — %s  ·  Day %d · %d coins · %d/8 stones" % [
+					slot, String(entry.get("name", "Adventure")),
+					int(entry.get("day", 1)), int(entry.get("coins", 0)),
 					int(entry.get("stones", 0))
 				]
 		var label := _label(label_text, 13, Color(0.9, 0.92, 1.0))
@@ -1380,6 +1404,14 @@ func refresh_save_slots() -> void:
 			load_button.focus_mode = Control.FOCUS_NONE
 			load_button.pressed.connect(func() -> void: _slot_load(slot))
 			row.add_child(load_button)
+
+			var name_button := Button.new()
+			name_button.text = "NAME"
+			name_button.custom_minimum_size = Vector2(68, 32)
+			name_button.focus_mode = Control.FOCUS_NONE
+			name_button.pressed.connect(func() -> void: _select_rename(slot,
+				String(entry.get("name", "Adventure"))))
+			row.add_child(name_button)
 
 			var delete_button := Button.new()
 			delete_button.text = "DELETE"
@@ -1403,6 +1435,28 @@ func refresh_save_slots() -> void:
 		save_slots_hint.text = "All 5 saves are full. Press DELETE on the save you want to replace, then press NEW SAVE."
 	else:
 		save_slots_hint.text = "Pick a slot to save, load or start a new game. You can have up to 5 saves."
+
+
+func _select_rename(slot: int, current_name: String) -> void:
+	rename_slot = slot
+	save_name_edit.text = current_name
+	save_name_edit.grab_focus()
+	save_slots_hint.text = "Type a name, then press SAVE NAME."
+
+
+func _rename_selected_save() -> void:
+	if game == null:
+		return
+	if rename_slot < 1:
+		save_slots_hint.text = "Pick a saved slot with the NAME button first."
+		return
+	if game.rename_save_slot(rename_slot, save_name_edit.text):
+		if rename_slot == game.current_save_slot:
+			save_name_edit.text = game.save_name
+		refresh_save_slots()
+		save_slots_hint.text = "Save name updated."
+	else:
+		save_slots_hint.text = "That save could not be renamed."
 
 
 func _slot_load(slot: int) -> void:

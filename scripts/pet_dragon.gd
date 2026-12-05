@@ -11,6 +11,7 @@ var follow_offset := Vector3(2.0, 2.2, 2.0)
 var glow_light: OmniLight3D
 var riding := false
 var rider: Node3D = null
+var level := 1
 
 
 func _ready() -> void:
@@ -30,7 +31,7 @@ func _process(delta: float) -> void:
 		var seat: Vector3 = rider.global_position + Vector3(0, -1.05, 0)
 		global_position = global_position.lerp(seat, clampf(delta * 14.0, 0.0, 1.0))
 		rotation.y = rider.visuals.rotation.y
-		scale = Vector3.ONE * 1.55
+		scale = Vector3.ONE * (1.55 + float(level - 1) * 0.1)
 		if visual != null:
 			visual.position.y = sin(bob_time * 4.0) * 0.06
 		if left_wing != null:
@@ -38,10 +39,10 @@ func _process(delta: float) -> void:
 		if right_wing != null:
 			right_wing.rotation.z = -0.45 - sin(bob_time * 12.0) * 0.55
 		if glow_light != null:
-			glow_light.light_energy = 1.8
+			glow_light.light_energy = 1.8 + float(level - 1) * 0.3
 		return
 
-	scale = Vector3.ONE
+	scale = Vector3.ONE * (1.0 + float(level - 1) * 0.12)
 	var wobble := Vector3(
 		sin(bob_time * 0.7) * 0.4,
 		sin(bob_time * 2.1) * 0.18,
@@ -52,7 +53,9 @@ func _process(delta: float) -> void:
 	if distance > 35.0:
 		global_position = target
 	else:
-		global_position = global_position.lerp(target, clampf(delta * 4.0, 0.0, 1.0))
+		global_position = global_position.lerp(
+			target, clampf(delta * (4.0 + float(level)), 0.0, 1.0)
+		)
 	_face_player(delta)
 
 	if visual != null:
@@ -62,7 +65,12 @@ func _process(delta: float) -> void:
 	if right_wing != null:
 		right_wing.rotation.z = -0.35 - sin(bob_time * 7.0) * 0.45
 	if glow_light != null:
-		glow_light.light_energy = 1.4 if game.in_cave else 0.7
+		glow_light.light_energy = (1.2 + float(level) * 0.4) if game.in_cave \
+			else (0.6 + float(level) * 0.2)
+
+
+func set_level(value: int) -> void:
+	level = clampi(value, 1, 3)
 
 
 func set_riding(value: bool, who: Node3D = null) -> void:
