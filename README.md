@@ -431,9 +431,17 @@ At the Forge menu there are two buttons:
 - **LOG OUT (saves first)** — saves and closes the game. There are no accounts;
   "log out" simply means "save and leave".
 
-The game also saves when you close its window. Next time you launch it, your
-save loads automatically. The save file is
-`user://forge_save.json`, which on Windows is inside
+You can have up to **5 different saves**. Open **Escape → SAVE SLOTS** to:
+
+- **LOAD** a save
+- **SAVE HERE** and keep the current game in another slot
+- **DELETE** a save (press DELETE twice to confirm)
+- **NEW SAVE** to start a fresh adventure
+
+If all 5 slots are full, **NEW SAVE** opens the slots menu and asks you to delete
+one first. The game remembers the last slot you used and loads it next time. Your
+old single save is copied safely into slot 1. Save files are named
+`forge_save_1.json` … `forge_save_5.json` inside
 `%APPDATA%\Godot\app_userdata\Forge of the Eight Stones\`.
 
 ### Chests
@@ -496,6 +504,8 @@ The underground is a round pizza of **four connected cave biomes**:
 - The **Crystal River** winds through the Normal Cave. It is carved into the
   floor, with two glowing **waterfalls** and a wooden bridge. The riverbed is
   real ground, so you can wade through the shallow water or cross the bridge.
+- **Three abandoned mines** sit in the Normal Cave, with broken wooden frames,
+  old rails, tipped minecarts, lanterns and leftover **coal and iron ore**.
 - The minimap switches to the **underground map** and shows the wavy coloured
   caves, the exit pad and both underground bosses.
 
@@ -715,8 +725,8 @@ teleporting, drawn armour, the wandering trader and his shop, the Village
 Market, the Museum and its fish tank, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
 underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
-and waterfalls, **coal ore and the craftable torch**, all eight stones in one
-weapon, random formations, uranium gear,
+and waterfalls, **abandoned mines**, **coal ore and the craftable torch**, all
+eight stones in one weapon, random formations, uranium gear,
 both underground bosses, the final Guardian and ending, the final-arena Sky
 Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,
@@ -724,8 +734,8 @@ diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
 Sky Islands DLC, the ten-times-bigger sky world, the Wind Temple and Wind
 Guardian, Sky Village, the Sky Dragon and its Dragon Egg, the baby dragon,
-riding and flying on the baby dragon, the pause menu, sound and music, and
-saving and loading. It prints
+riding and flying on the baby dragon, the pause menu, five save slots, sound and
+music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

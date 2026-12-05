@@ -66,8 +66,13 @@ var cooking_panel: PanelContainer
 var cooking_list: VBoxContainer
 var pause_panel: PanelContainer
 var pause_save_button: Button
-var new_game_button: Button
-var new_game_armed := false
+var save_slots_button: Button
+var new_save_button: Button
+var save_slots_panel: PanelContainer
+var save_slots_title: Label
+var save_slots_hint: Label
+var save_slots_list: VBoxContainer
+var delete_armed_slot := 0
 var ending_panel: PanelContainer
 var ending_message: Label
 var chest_panel: PanelContainer
@@ -98,6 +103,7 @@ func _ready() -> void:
 	_build_quests()
 	_build_cooking()
 	_build_pause()
+	_build_save_slots()
 	_build_ending()
 	_build_chest()
 	_build_flash()
@@ -1226,6 +1232,20 @@ func _build_pause() -> void:
 	pause_save_button.pressed.connect(_pause_save)
 	box.add_child(pause_save_button)
 
+	save_slots_button = Button.new()
+	save_slots_button.text = "SAVE SLOTS"
+	save_slots_button.custom_minimum_size = Vector2(0, 38)
+	save_slots_button.focus_mode = Control.FOCUS_NONE
+	save_slots_button.pressed.connect(func() -> void: open_save_slots())
+	box.add_child(save_slots_button)
+
+	new_save_button = Button.new()
+	new_save_button.text = "NEW SAVE"
+	new_save_button.custom_minimum_size = Vector2(0, 38)
+	new_save_button.focus_mode = Control.FOCUS_NONE
+	new_save_button.pressed.connect(_new_save_pressed)
+	box.add_child(new_save_button)
+
 	var logout := Button.new()
 	logout.text = "LOG OUT (saves first)"
 	logout.custom_minimum_size = Vector2(0, 38)
@@ -1233,24 +1253,201 @@ func _build_pause() -> void:
 	logout.pressed.connect(func() -> void: game.logout())
 	box.add_child(logout)
 
-	new_game_button = Button.new()
-	new_game_button.text = "NEW GAME"
-	new_game_button.custom_minimum_size = Vector2(0, 38)
-	new_game_button.focus_mode = Control.FOCUS_NONE
-	new_game_button.pressed.connect(_new_game_pressed)
-	box.add_child(new_game_button)
-
 	var hint := _label("Esc or RESUME to keep playing", 12, Color(0.62, 0.68, 0.8))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
+
+
+func _build_save_slots() -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+
+	save_slots_panel = PanelContainer.new()
+	save_slots_panel.visible = false
+	save_slots_panel.custom_minimum_size = Vector2(780, 0)
+	save_slots_panel.add_theme_stylebox_override("panel", _panel_style())
+	center.add_child(save_slots_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	save_slots_panel.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	margin.add_child(box)
+	save_slots_title = _label("SAVE SLOTS", 26, Color(1.0, 0.82, 0.42))
+	box.add_child(save_slots_title)
+	save_slots_hint = _label("", 13, Color(0.78, 0.83, 0.92))
+	save_slots_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(save_slots_hint)
+
+	save_slots_list = VBoxContainer.new()
+	save_slots_list.add_theme_constant_override("separation", 6)
+	box.add_child(save_slots_list)
+
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 8)
+	box.add_child(bottom)
+	var new_button := Button.new()
+	new_button.text = "NEW SAVE"
+	new_button.custom_minimum_size = Vector2(0, 38)
+	new_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	new_button.focus_mode = Control.FOCUS_NONE
+	new_button.pressed.connect(_new_save_pressed)
+	bottom.add_child(new_button)
+	var close_button := Button.new()
+	close_button.text = "BACK"
+	close_button.custom_minimum_size = Vector2(150, 38)
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.pressed.connect(close_save_slots)
+	bottom.add_child(close_button)
+
+
+func open_save_slots(message: String = "") -> void:
+	if game == null or save_slots_panel == null:
+		return
+	if pause_panel != null:
+		pause_panel.visible = false
+	close_menus()
+	save_slots_panel.visible = true
+	delete_armed_slot = 0
+	refresh_save_slots()
+	if message != "":
+		save_slots_hint.text = message
+	get_tree().paused = true
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func close_save_slots() -> void:
+	if save_slots_panel == null:
+		return
+	save_slots_panel.visible = false
+	if pause_panel != null:
+		pause_panel.visible = true
+	get_tree().paused = true
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func refresh_save_slots() -> void:
+	if game == null or save_slots_list == null:
+		return
+	for child in save_slots_list.get_children():
+		save_slots_list.remove_child(child)
+		child.queue_free()
+
+	var slots: Array = game.list_save_slots()
+	var used := 0
+	for entry in slots:
+		if bool(entry["exists"]):
+			used += 1
+	save_slots_title.text = "SAVE SLOTS  (%d/%d used)" % [used, game.SAVE_SLOT_COUNT]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for entry in slots:
+		var slot := int(entry["slot"])
+		var exists := bool(entry["exists"])
+		var label_text := "Slot %d — empty" % slot
+		if exists:
+			if bool(entry.get("corrupt", false)):
+				label_text = "Slot %d — damaged save" % slot
+			else:
+				label_text = "Slot %d — Day %d · %d coins · %d/8 stones" % [
+					slot, int(entry.get("day", 1)), int(entry.get("coins", 0)),
+					int(entry.get("stones", 0))
+				]
+		var label := _label(label_text, 13, Color(0.9, 0.92, 1.0))
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+
+		var save_here := Button.new()
+		save_here.text = "SAVE HERE"
+		save_here.custom_minimum_size = Vector2(108, 32)
+		save_here.focus_mode = Control.FOCUS_NONE
+		save_here.pressed.connect(func() -> void: _slot_save(slot))
+		row.add_child(save_here)
+
+		if exists:
+			var load_button := Button.new()
+			load_button.text = "LOAD"
+			load_button.custom_minimum_size = Vector2(78, 32)
+			load_button.focus_mode = Control.FOCUS_NONE
+			load_button.pressed.connect(func() -> void: _slot_load(slot))
+			row.add_child(load_button)
+
+			var delete_button := Button.new()
+			delete_button.text = "DELETE"
+			delete_button.custom_minimum_size = Vector2(90, 32)
+			delete_button.focus_mode = Control.FOCUS_NONE
+			delete_button.pressed.connect(func() -> void: _slot_delete(slot))
+			row.add_child(delete_button)
+		else:
+			var new_button := Button.new()
+			new_button.text = "NEW GAME"
+			new_button.custom_minimum_size = Vector2(110, 32)
+			new_button.focus_mode = Control.FOCUS_NONE
+			new_button.pressed.connect(func() -> void: _slot_new(slot))
+			row.add_child(new_button)
+
+		save_slots_list.add_child(row)
+		row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+
+	if used >= game.SAVE_SLOT_COUNT:
+		save_slots_hint.text = "All 5 saves are full. Press DELETE on the save you want to replace, then press NEW SAVE."
+	else:
+		save_slots_hint.text = "Pick a slot to save, load or start a new game. You can have up to 5 saves."
+
+
+func _slot_load(slot: int) -> void:
+	if game == null:
+		return
+	if game.load_save_slot(slot):
+		save_slots_panel.visible = false
+		if pause_panel != null:
+			pause_panel.visible = false
+		get_tree().paused = false
+		_update_dim()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		save_slots_hint.text = "That save could not be loaded."
+
+
+func _slot_save(slot: int) -> void:
+	if game == null:
+		return
+	game.save_to_slot(slot)
+	refresh_save_slots()
+	save_slots_hint.text = "Saved in slot %d." % slot
+
+
+func _slot_new(slot: int) -> void:
+	if game != null:
+		game.start_new_game(slot)
+
+
+func _slot_delete(slot: int) -> void:
+	if game == null:
+		return
+	if delete_armed_slot != slot:
+		delete_armed_slot = slot
+		save_slots_hint.text = "Press DELETE again on slot %d to remove it." % slot
+		return
+	game.delete_save_slot(slot)
+	delete_armed_slot = 0
+	refresh_save_slots()
 
 
 func open_pause() -> void:
 	if pause_panel == null or pause_panel.visible or menu_open():
 		return
 	pause_panel.visible = true
-	new_game_armed = false
-	new_game_button.text = "NEW GAME"
 	get_tree().paused = true
 	_update_dim()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1261,7 +1458,6 @@ func close_pause() -> void:
 		return
 	pause_panel.visible = false
 	get_tree().paused = false
-	new_game_armed = false
 	_update_dim()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -1274,18 +1470,21 @@ func _pause_save() -> void:
 		pause_save_button.text = "SAVE GAME"
 
 
-func _new_game_pressed() -> void:
-	if not new_game_armed:
-		new_game_armed = true
-		new_game_button.text = "CLICK AGAIN TO ERASE SAVE"
+func _new_save_pressed() -> void:
+	if game == null:
 		return
-	new_game_armed = false
+	if game.next_free_save_slot() < 1:
+		open_save_slots("All 5 saves are full. Pick the save you want to DELETE, then press NEW SAVE again.")
+		return
 	game.start_new_game()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if pause_panel != null and pause_panel.visible:
+		if save_slots_panel != null and save_slots_panel.visible:
+			close_save_slots()
+			get_viewport().set_input_as_handled()
+		elif pause_panel != null and pause_panel.visible:
 			close_pause()
 			get_viewport().set_input_as_handled()
 		elif not menu_open():
@@ -1480,6 +1679,8 @@ func close_menus() -> void:
 		quest_panel.visible = false
 	if cooking_panel != null:
 		cooking_panel.visible = false
+	if save_slots_panel != null:
+		save_slots_panel.visible = false
 	open_chest = -1
 
 
@@ -1490,6 +1691,7 @@ func menu_open() -> bool:
 		or (quest_panel != null and quest_panel.visible) \
 		or (cooking_panel != null and cooking_panel.visible) \
 		or (pause_panel != null and pause_panel.visible) \
+		or (save_slots_panel != null and save_slots_panel.visible) \
 		or (ending_panel != null and ending_panel.visible)
 
 

@@ -583,6 +583,8 @@ func _ready() -> void:
 		var coal_before: int = game.count_item("coal")
 		coal_ore.hit(100.0)
 		_check(game.count_item("coal") > coal_before, "coal ore drops coal")
+	_check(get_tree().get_nodes_in_group("abandoned_mine").size() >= 3,
+		"the cave has abandoned mines")
 
 	var shares := {}
 	for biome in game.UNDERGROUND_BIOMES:
@@ -1184,7 +1186,7 @@ func _ready() -> void:
 
 	# --- save and load -------------------------------------------------------
 	var save_file: String = game.save_path()
-	_check(save_file.ends_with("forge_test_save.json"), "tests use their own save file")
+	_check(save_file.ends_with("forge_test_save_1.json"), "tests use their own save file")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_file))
 	for i in game.SLOT_COUNT:
 		game.slots[i] = null
@@ -1219,6 +1221,19 @@ func _ready() -> void:
 	_check(game.wolf.level == 3, "wolf training comes back after loading")
 	_check(game.wolf.stay, "the wolf stay command comes back after loading")
 	_check(game.weather == "snow", "weather comes back after loading")
+
+	game.save_game(2)
+	_check(game.slot_exists(2), "a second save slot can be written")
+	_check(game.list_save_slots().size() == 5, "the save menu knows about five slots")
+	_check(game.next_free_save_slot() == 3, "the next free save slot is found")
+	game.save_game(3)
+	game.save_game(4)
+	game.save_game(5)
+	_check(game.next_free_save_slot() == -1, "all five save slots can be full")
+	_check(not game.start_new_game(), "a sixth save is refused")
+	game.delete_save_slot(5)
+	_check(game.next_free_save_slot() == 5, "deleting a save frees a slot")
+	_check(game.load_game(1), "slot 1 can be loaded")
 	_check(game.count_item("magic_uranium") == 1, "the Uranium stone comes back after loading")
 	_check(String(game.farm_state[0]["state"]) == "growing", "the farm comes back after loading")
 	_check(game.treasures_found.has("acid_vault"), "the secret vault comes back after loading")
@@ -1287,6 +1302,17 @@ func _ready() -> void:
 	_check(get_tree().paused, "the game pauses")
 	game.hud.close_pause()
 	_check(not get_tree().paused, "the game resumes")
+	_check(game.hud.new_save_button != null and game.hud.save_slots_button != null,
+		"the pause menu has new-save and save-slot buttons")
+	game.hud.open_pause()
+	game.hud.open_save_slots()
+	_check(game.hud.save_slots_panel.visible and get_tree().paused,
+		"the save slots menu opens")
+	_check(game.hud.save_slots_list.get_child_count() == 5,
+		"the save slots menu shows five slots")
+	game.hud.close_save_slots()
+	_check(game.hud.pause_panel.visible, "back returns to the pause menu")
+	game.hud.close_pause()
 
 	var escape := InputEventAction.new()
 	escape.action = "ui_cancel"
@@ -1416,7 +1442,7 @@ func _ready() -> void:
 	_check(game.wind_boss_defeated, "the Wind Temple stays beaten after loading")
 	_check(game.museum_donated.has("fish"), "museum donations are saved")
 	_check(game.museum_displays["fish"].visible, "museum displays come back")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path()))
+	game.clear_test_saves()
 
 	print("")
 	if failures == 0:

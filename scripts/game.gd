@@ -174,8 +174,10 @@ const VILLAGE_QUESTS := [
 		"item": "hardwood", "amount": 5, "coins": 200, "give": {"potion_speed": 2}},
 ]
 
-const SAVE_PATH := "user://forge_save.json"
-const TEST_SAVE_PATH := "user://forge_test_save.json"
+const SAVE_SLOT_COUNT := 5
+const LEGACY_SAVE_PATH := "user://forge_save.json"
+const PROFILE_PATH := "user://forge_profile.json"
+const TEST_PROFILE_PATH := "user://forge_test_profile.json"
 
 const FORGE_POS := Vector3(0, 0, 0)
 const START_POS := Vector3(0, 1.2, 40)
@@ -220,6 +222,8 @@ const CAVE_FLAT_SPOTS := [
 	Vector2(-620, -340), Vector2(850, -450),
 	Vector2(-100, -650), Vector2(-600, 100), Vector2(250, 450), Vector2(550, -230),
 	Vector2(350, -950), Vector2(-500, -50), Vector2(950, -530), Vector2(300, 400),
+	# Level ground for the abandoned mines.
+	Vector2(500, 500), Vector2(700, 300), Vector2(250, 750),
 ]
 
 const THUNDER_TEMPLE_POS := Vector3(-620, 0, -340)
@@ -352,6 +356,7 @@ var near_chest := -1
 var weapon_length := 1.0
 var weapon_color := Color(0.85, 0.88, 0.96)
 var game_ready := false
+var current_save_slot := 1
 var recipes: Array = []
 var near_forge := false
 var near_cave_entrance := false
@@ -403,6 +408,7 @@ func _ready() -> void:
 	_setup_day_night()
 	_setup_weather()
 	_setup_audio()
+	_prepare_save_slots()
 
 	if _is_test_run() or not load_game():
 		add_item("wood", 6)   # enough to try a small wooden drawing right away
@@ -1832,6 +1838,7 @@ func _build_cave() -> void:
 	_scatter_cave_formations(cave)
 	_scatter_cave_variety(cave)
 	_spawn_cave_coal(cave)
+	_build_abandoned_mines(cave)
 	_build_cave_river(cave)
 
 	# The way back up, right where you climb down.
@@ -1895,6 +1902,98 @@ func _add_cave_coal(cave: Node3D, spot: Vector2) -> void:
 	ore.game = self
 	ore.position = Vector3(spot.x, _cave_floor_height(spot.x, spot.y), spot.y)
 	ore.rotation.y = randf_range(0.0, TAU)
+	cave.add_child(ore)
+
+
+func _build_abandoned_mines(cave: Node3D) -> void:
+	## Three old mine entrances, with broken carts, rails and leftover ore.
+	var mines := [
+		{"pos": Vector2(500, 500), "rot": -0.25},
+		{"pos": Vector2(700, 300), "rot": 0.35},
+		{"pos": Vector2(250, 750), "rot": -0.55},
+	]
+	for index in mines.size():
+		var data: Dictionary = mines[index]
+		var spot: Vector2 = data["pos"]
+		var mine := Node3D.new()
+		mine.name = "AbandonedMine%d" % (index + 1)
+		mine.position = Vector3(
+			spot.x, _cave_floor_height(spot.x, spot.y), spot.y
+		)
+		mine.rotation.y = float(data["rot"])
+		mine.add_to_group("abandoned_mine")
+		cave.add_child(mine)
+
+		# A dark tunnel mouth with a broken wooden frame.
+		_add_box(mine, Vector3(0, 2.2, -2.8), Vector3(7.4, 4.4, 0.35),
+			Color(0.025, 0.025, 0.03))
+		for x in [-3.3, 3.3]:
+			_add_box(mine, Vector3(x, 2.0, -2.5), Vector3(0.42, 4.0, 0.42),
+				Color(0.35, 0.23, 0.13))
+			_add_box(mine, Vector3(x * 0.82, 3.6, -2.2), Vector3(0.28, 2.4, 0.28),
+				Color(0.28, 0.18, 0.1))
+		_add_box(mine, Vector3(0, 3.8, -2.5), Vector3(7.4, 0.42, 0.42),
+			Color(0.4, 0.26, 0.14))
+		_add_box(mine, Vector3(0, 4.5, -2.5), Vector3(5.0, 0.2, 0.3),
+			Color(0.25, 0.16, 0.09))
+
+		# Rails and sleepers leading out of the tunnel.
+		for x in [-1.2, 1.2]:
+			_add_box(mine, Vector3(x, 0.12, 2.2), Vector3(0.16, 0.12, 8.0),
+				Color(0.4, 0.42, 0.46))
+		for step in 6:
+			_add_box(mine, Vector3(0, 0.08, -0.6 + float(step) * 1.4),
+				Vector3(3.2, 0.12, 0.28), Color(0.3, 0.2, 0.12))
+
+		# A tipped minecart.
+		var cart := Node3D.new()
+		cart.position = Vector3(0.8, 0.55, 2.8)
+		cart.rotation = Vector3(0.18, 0.25, -0.08)
+		mine.add_child(cart)
+		_add_box(cart, Vector3(0, 0.45, 0), Vector3(1.8, 0.9, 2.2),
+			Color(0.34, 0.25, 0.18))
+		_add_box(cart, Vector3(0, 0.95, 0), Vector3(1.9, 0.18, 2.3),
+			Color(0.45, 0.32, 0.2))
+		for x in [-0.75, 0.75]:
+			for z in [-0.75, 0.75]:
+				_add_box(cart, Vector3(x, 0.08, z), Vector3(0.26, 0.22, 0.26),
+					Color(0.14, 0.14, 0.16))
+
+		# Crates, a lantern and a little pile of leftover ore.
+		_add_box(mine, Vector3(3.5, 0.45, 0.5), Vector3(1.2, 0.9, 1.2),
+			Color(0.48, 0.32, 0.18))
+		_add_box(mine, Vector3(4.0, 0.35, 1.6), Vector3(0.9, 0.7, 0.9),
+			Color(0.42, 0.28, 0.15))
+		var lantern := MeshInstance3D.new()
+		lantern.mesh = Shapes.octahedron(0.22, 0.5)
+		lantern.material_override = _glow_material(Color(1.0, 0.65, 0.25), 2.6)
+		lantern.position = Vector3(-2.5, 2.2, -1.8)
+		mine.add_child(lantern)
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.62, 0.3)
+		lamp.light_energy = 1.8
+		lamp.omni_range = 18.0
+		lamp.position = lantern.position
+		mine.add_child(lamp)
+
+		_add_abandoned_mine_ore(cave, mine, Vector3(-4.2, 0, 1.8), "coal")
+		_add_abandoned_mine_ore(cave, mine, Vector3(4.2, 0, 0.2), "coal")
+		_add_abandoned_mine_ore(cave, mine, Vector3(2.2, 0, 4.2), "iron")
+		_add_world_label(
+			"ABANDONED MINE",
+			CAVE_ORIGIN + mine.position + Vector3(0, 6.0, 0),
+			Color(0.95, 0.75, 0.42), 70.0
+		)
+
+
+func _add_abandoned_mine_ore(cave: Node3D, mine: Node3D, local_pos: Vector3, kind: String) -> void:
+	var world_pos: Vector3 = mine.to_global(local_pos)
+	var ore = ORE_SCENE.instantiate()
+	ore.ore_type = kind
+	ore.game = self
+	ore.position = Vector3(
+		world_pos.x, _cave_floor_height(world_pos.x, world_pos.z), world_pos.z
+	)
 	cave.add_child(ore)
 
 
@@ -6457,11 +6556,184 @@ func _is_test_run() -> bool:
 	return scene != null and String(scene.scene_file_path).contains("tests/")
 
 
-func save_path() -> String:
-	return TEST_SAVE_PATH if _is_test_run() else SAVE_PATH
+func save_slot_path(slot: int) -> String:
+	if _is_test_run():
+		return "user://forge_test_save_%d.json" % slot
+	return "user://forge_save_%d.json" % slot
 
 
-func save_game() -> void:
+func save_path(slot: int = -1) -> String:
+	var which := current_save_slot if slot < 1 else slot
+	return save_slot_path(which)
+
+
+func profile_path() -> String:
+	return TEST_PROFILE_PATH if _is_test_run() else PROFILE_PATH
+
+
+func slot_exists(slot: int) -> bool:
+	return slot >= 1 and slot <= SAVE_SLOT_COUNT and FileAccess.file_exists(save_slot_path(slot))
+
+
+func _write_profile(extra: Dictionary = {}) -> void:
+	var data := {"last_slot": current_save_slot}
+	for key in extra:
+		data[key] = extra[key]
+	var file := FileAccess.open(profile_path(), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(data))
+		file.close()
+
+
+func _save_profile() -> void:
+	_write_profile()
+
+
+func _read_profile() -> Dictionary:
+	if not FileAccess.file_exists(profile_path()):
+		return {}
+	var file := FileAccess.open(profile_path(), FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	return parsed if parsed is Dictionary else {}
+
+
+func _migrate_legacy_save() -> void:
+	if not FileAccess.file_exists(LEGACY_SAVE_PATH):
+		return
+	for i in range(1, SAVE_SLOT_COUNT + 1):
+		if FileAccess.file_exists(save_slot_path(i)):
+			return
+	# Keep the old file and make a copy in slot 1, so nothing is lost.
+	DirAccess.copy_absolute(
+		ProjectSettings.globalize_path(LEGACY_SAVE_PATH),
+		ProjectSettings.globalize_path(save_slot_path(1))
+	)
+
+
+func _latest_save_slot() -> int:
+	var best := 0
+	var best_time := -1
+	for i in range(1, SAVE_SLOT_COUNT + 1):
+		var path := save_slot_path(i)
+		if not FileAccess.file_exists(path):
+			continue
+		var stamp := FileAccess.get_modified_time(path)
+		if stamp > best_time:
+			best_time = stamp
+			best = i
+	return best
+
+
+func _prepare_save_slots() -> void:
+	if _is_test_run():
+		current_save_slot = 1
+		clear_test_saves()
+		_save_profile()
+		return
+	_migrate_legacy_save()
+	var profile := _read_profile()
+	var pending := int(profile.get("new_slot", 0))
+	if pending >= 1 and pending <= SAVE_SLOT_COUNT:
+		current_save_slot = pending
+		_save_profile()
+		return
+	var last := int(profile.get("last_slot", 0))
+	if last >= 1 and last <= SAVE_SLOT_COUNT and slot_exists(last):
+		current_save_slot = last
+	else:
+		var latest := _latest_save_slot()
+		current_save_slot = latest if latest > 0 else 1
+	_save_profile()
+
+
+func next_free_save_slot() -> int:
+	for i in range(1, SAVE_SLOT_COUNT + 1):
+		if not slot_exists(i):
+			return i
+	return -1
+
+
+func list_save_slots() -> Array:
+	var result: Array = []
+	for i in range(1, SAVE_SLOT_COUNT + 1):
+		var entry := {"slot": i, "exists": slot_exists(i)}
+		if bool(entry["exists"]):
+			var file := FileAccess.open(save_slot_path(i), FileAccess.READ)
+			if file == null:
+				entry["corrupt"] = true
+			else:
+				var parsed = JSON.parse_string(file.get_as_text())
+				file.close()
+				if parsed is Dictionary:
+					var data: Dictionary = parsed
+					var stones := 0
+					var saved_slots = data.get("slots", [])
+					if saved_slots is Array:
+						for item in saved_slots:
+							if item is Dictionary and String(item.get("item", "")) in WorldData.STONE_KEYS:
+								stones += int(item.get("count", 0))
+					entry["day"] = int(data.get("day_count", 1))
+					entry["coins"] = int(data.get("coins", 0))
+					entry["stones"] = stones
+					entry["bosses"] = int((data.get("defeated_temples", {}) as Dictionary).size())
+				else:
+					entry["corrupt"] = true
+		result.append(entry)
+	return result
+
+
+func clear_test_saves() -> void:
+	if not _is_test_run():
+		return
+	for i in range(1, SAVE_SLOT_COUNT + 1):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_slot_path(i)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(profile_path()))
+
+
+func save_to_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return false
+	save_game(slot)
+	return true
+
+
+func delete_save_slot(slot: int) -> void:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_slot_path(slot)))
+	_save_profile()
+
+
+func load_save_slot(slot: int) -> bool:
+	if not slot_exists(slot):
+		return false
+	# Keep the current game safe before switching saves.
+	if game_ready:
+		save_game()
+	return load_game(slot)
+
+
+func start_new_game(slot: int = -1) -> bool:
+	var target := slot
+	if target < 1:
+		target = next_free_save_slot()
+	if target < 1:
+		_log("All %d save slots are full. Delete one first." % SAVE_SLOT_COUNT)
+		return false
+	current_save_slot = target
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
+	_write_profile({"new_slot": target})
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+	return true
+
+
+func save_game(slot: int = -1) -> void:
+	if slot >= 1 and slot <= SAVE_SLOT_COUNT:
+		current_save_slot = slot
 	if not game_ready:
 		return
 	var chest_data: Array = []
@@ -6515,10 +6787,13 @@ func save_game() -> void:
 		return
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
-	_log("Game saved.")
+	_save_profile()
+	_log("Game saved in slot %d." % current_save_slot)
 
 
-func load_game() -> bool:
+func load_game(slot: int = -1) -> bool:
+	if slot >= 1 and slot <= SAVE_SLOT_COUNT:
+		current_save_slot = slot
 	var path := save_path()
 	if not FileAccess.file_exists(path):
 		return false
@@ -6650,18 +6925,13 @@ func load_game() -> bool:
 	if player != null:
 		player.set_torch(torch_on)
 	_refresh_sky_village_state()
+	_save_profile()
 	return true
 
 
 func logout() -> void:
 	save_game()
 	get_tree().quit()
-
-
-func start_new_game() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
-	get_tree().paused = false
-	get_tree().reload_current_scene()
 
 
 func _slots_to_data(source: Array) -> Array:
