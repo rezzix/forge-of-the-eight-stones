@@ -257,31 +257,33 @@ func _build_stats() -> void:
 
 	# Bottom-right: what you carry, your friends and your goal.
 	adventure_panel = _make_corner_panel(
-		Control.PRESET_BOTTOM_RIGHT, Vector2(-316, -316), Vector2(300, 300)
+		Control.PRESET_BOTTOM_RIGHT, Vector2(-346, -226), Vector2(330, 210)
 	)
 	var adventure := _panel_box(adventure_panel)
-	gear_label = _label("", 13, Color(0.78, 0.86, 0.95))
+	gear_label = _label("", 12, Color(0.78, 0.86, 0.95))
 	gear_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	gear_label.custom_minimum_size = Vector2(272, 0)
+	gear_label.custom_minimum_size = Vector2(300, 0)
 	adventure.add_child(gear_label)
-	armour_label = _label("", 13, Color(0.72, 0.92, 0.8))
+	armour_label = _label("", 12, Color(0.72, 0.92, 0.8))
 	armour_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	armour_label.custom_minimum_size = Vector2(272, 0)
+	armour_label.custom_minimum_size = Vector2(300, 0)
 	adventure.add_child(armour_label)
-	pet_label = _label("", 13, Color(0.85, 0.85, 0.95))
+	pet_label = _label("", 12, Color(0.85, 0.85, 0.95))
 	pet_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pet_label.custom_minimum_size = Vector2(272, 0)
+	pet_label.custom_minimum_size = Vector2(300, 0)
 	adventure.add_child(pet_label)
-	hands_label = _label("", 13, Color(0.95, 0.85, 0.6))
+	hands_label = _label("", 12, Color(0.95, 0.85, 0.6))
+	hands_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hands_label.custom_minimum_size = Vector2(300, 0)
 	adventure.add_child(hands_label)
-	goal_label = _label("", 14, Color(0.65, 0.95, 0.7))
+	goal_label = _label("", 13, Color(0.65, 0.95, 0.7))
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goal_label.custom_minimum_size = Vector2(272, 0)
+	goal_label.custom_minimum_size = Vector2(300, 0)
 	adventure.add_child(goal_label)
 
-	# Bottom-left, just above the minimap: food and potion counts.
+	# Bottom-left, in the corner under the minimap: food and potion counts.
 	consumables_panel = _make_corner_panel(
-		Control.PRESET_BOTTOM_LEFT, Vector2(16, -304), Vector2(310, 86)
+		Control.PRESET_BOTTOM_LEFT, Vector2(16, -102), Vector2(310, 86)
 	)
 	var consumables := _panel_box(consumables_panel)
 	consumables_label = _label("", 12, Color(0.9, 0.8, 0.95))
@@ -388,9 +390,9 @@ func _build_prompt() -> void:
 func _build_log() -> void:
 	log_label = Label.new()
 	log_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	log_label.offset_left = 340
+	log_label.offset_left = 360
 	log_label.offset_top = -118
-	log_label.offset_right = -340
+	log_label.offset_right = -360
 	log_label.offset_bottom = -78
 	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -405,7 +407,8 @@ func _build_minimap() -> void:
 	minimap = MINIMAP_SCRIPT.new()
 	minimap.game = game
 	minimap.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	minimap.position = Vector2(16, -206)
+	# The minimap and consumables panel trade places.
+	minimap.position = Vector2(16, -304)
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(minimap)
 

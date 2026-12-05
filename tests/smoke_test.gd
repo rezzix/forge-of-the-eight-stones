@@ -258,12 +258,17 @@ func _ready() -> void:
 	_check(adventure_rect.position.x > 800.0 and adventure_rect.position.y > 300.0,
 		"gear, pet and goal are in the bottom-right")
 	_check(consumables_rect.position.x < 50.0 and consumables_rect.position.y > 300.0,
-		"food and potions are above the minimap")
+		"food and potions are in the bottom-left")
 	_check(vitals_rect.size.x < 340.0, "the old giant info card is split up")
 	_check(not vitals_rect.intersects(resources_rect),
 		"the top-left and top-right panels do not overlap")
 	_check(not adventure_rect.intersects(game.hud.log_label.get_global_rect()),
 		"the bottom-right panel does not cover the log")
+	_check(adventure_rect.size.y <= 220.0,
+		"the bottom-right panel is shorter")
+	var minimap_rect: Rect2 = game.hud.minimap.get_global_rect()
+	_check(minimap_rect.position.y < consumables_rect.position.y,
+		"the minimap and consumables panel traded places")
 
 	# --- monsters have different forms -------------------------------------
 	var forms := {}
