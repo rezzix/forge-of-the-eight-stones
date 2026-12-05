@@ -12,6 +12,7 @@ var glow_light: OmniLight3D
 var riding := false
 var rider: Node3D = null
 var level := 1
+var spark_timer := 3.0
 var floor_ray: RayCast3D
 
 
@@ -32,6 +33,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if game == null or game.player == null or not is_instance_valid(game.player):
 		return
+
+	if level >= 4:
+		spark_timer -= delta
+		if spark_timer <= 0.0:
+			spark_timer = 3.0
+			_fire_spark()
 
 	bob_time += delta
 	if riding and rider != null and is_instance_valid(rider):
@@ -79,7 +86,47 @@ func _process(delta: float) -> void:
 
 
 func set_level(value: int) -> void:
-	level = clampi(value, 1, 3)
+	level = clampi(value, 1, 4)
+
+
+func _fire_spark() -> void:
+	if game == null or game.player == null:
+		return
+	var target: Node3D = null
+	var best := 18.0
+	for enemy in game.get_tree().get_nodes_in_group("enemy"):
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		if "hp" in enemy and float(enemy.hp) <= 0.0:
+			continue
+		var distance: float = enemy.global_position.distance_to(game.player.global_position)
+		if distance < best:
+			best = distance
+			target = enemy
+	if target != null:
+		_fire_spark_at(target)
+
+
+func _fire_spark_at(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var spark := MeshInstance3D.new()
+	spark.name = "DragonSpark"
+	spark.mesh = Shapes.octahedron(0.18, 0.45)
+	spark.material_override = Shapes.material(Color(0.55, 1.0, 1.0), true)
+	game.add_child(spark)
+	spark.global_position = global_position + Vector3(0, 0.9, 0)
+	spark.add_to_group("dragon_spark")
+	if "hp" in target and float(target.hp) > 0.0:
+		target.take_damage(8.0)
+		if game != null:
+			game.play_sound("hit")
+	var tween := create_tween()
+	tween.tween_property(spark, "global_position",
+		target.global_position + Vector3(0, 1.0, 0), 0.28)
+	await tween.finished
+	if spark != null and is_instance_valid(spark):
+		spark.queue_free()
 
 
 func _clamp_above_floor() -> void:

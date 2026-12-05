@@ -115,8 +115,20 @@ const SKY_SHOP_OFFERS := [
 	{"kind": "buy", "item": "dragon_treat", "amount": 1, "coins": 18},
 	{"kind": "buy", "item": "bread", "amount": 2, "coins": 18},
 	{"kind": "buy", "item": "potion_heal", "amount": 1, "coins": 22},
+	{"kind": "buy", "item": "cloudberry_seed", "amount": 2, "coins": 12},
 	{"kind": "sell", "item": "sky_crystal", "amount": 2, "coins": 50},
 	{"kind": "sell", "item": "egg", "amount": 3, "coins": 30},
+]
+const SKY_FARM_PLOTS := [Vector3(380, 0, 30), Vector3(386, 0, 30)]
+const SKY_FARM_GROW_TIME := 30.0
+const SKY_QUEST_BOARD_POS := Vector3(520, 0, -30)
+const SKY_VILLAGE_QUESTS := [
+	{"id": "sky_berries", "name": "Cloudberry harvest",
+		"item": "cloudberry", "amount": 5, "coins": 60, "give": {"potion_heal": 1}},
+	{"id": "sky_crystals", "name": "Crystal delivery",
+		"item": "sky_crystal", "amount": 4, "coins": 80, "give": {"cloudberry_seed": 2}},
+	{"id": "sky_breakfast", "name": "Sky breakfast",
+		"item": "egg", "amount": 4, "coins": 50, "give": {"bread": 2}},
 ]
 const CAMPFIRE_POS := Vector3(11, 0, 11)
 const FARM_PLOTS := [
@@ -315,7 +327,12 @@ var near_trader := false
 var near_market := false
 var near_museum := false
 var near_sky_shop := false
+var near_sky_quest_board := false
+var near_sky_farm_plot := -1
 var sky_merchant = null
+var sky_farm_state: Array = []
+var sky_farm_visuals: Array = []
+var quest_board_id := "village"
 var active_shop := "trader"
 var market_keeper: Node3D = null
 var museum_donated: Dictionary = {}
@@ -386,9 +403,11 @@ var cave_bumps: Array = []
 var torch_on := false
 var near_minecart := false
 var minecart: Node3D = null
+var minecarts: Array = []
 var minecart_riding := false
 var minecart_path: Array = []
 var minecart_distance := 0.0
+var near_minecart_index := -1
 var in_thunder := false
 var in_poison := false
 var near_thunder_entrance := false
@@ -598,6 +617,7 @@ func _build_world() -> void:
 	_build_village_market()
 	_build_museum()
 	_build_sky_village()
+	_build_sky_farm()
 	_build_safe_zone()
 	_build_chests()
 	_build_bridges()
@@ -1574,6 +1594,19 @@ func _build_sky_village() -> void:
 		Color(0.65, 0.95, 1.0), 90.0
 	)
 
+	var sky_board := Node3D.new()
+	sky_board.position = SKY_ORIGIN + SKY_QUEST_BOARD_POS
+	sky_board.add_to_group("sky_quest_board")
+	add_child(sky_board)
+	_add_box(sky_board, Vector3(-1.0, 1.3, 0), Vector3(0.18, 2.6, 0.18),
+		Color(0.38, 0.25, 0.14))
+	_add_box(sky_board, Vector3(1.0, 1.3, 0), Vector3(0.18, 2.6, 0.18),
+		Color(0.38, 0.25, 0.14))
+	_add_box(sky_board, Vector3(0, 2.3, 0), Vector3(2.6, 1.3, 0.2),
+		Color(0.62, 0.44, 0.24))
+	_add_world_label("SKY QUESTS", SKY_ORIGIN + SKY_QUEST_BOARD_POS + Vector3(0, 4.2, 0),
+		Color(0.65, 0.95, 1.0), 60.0)
+
 	_add_villager(
 		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(-18, 0, 6),
 		"Nia the Cloud Keeper", Color(0.4, 0.65, 0.85),
@@ -1601,6 +1634,35 @@ func _build_sky_village() -> void:
 		]
 	)
 	_refresh_sky_elder_lines()
+
+
+func _build_sky_farm() -> void:
+	sky_farm_state.clear()
+	sky_farm_visuals.clear()
+	for i in SKY_FARM_PLOTS.size():
+		var spot: Vector3 = SKY_FARM_PLOTS[i]
+		var plot_root := Node3D.new()
+		plot_root.position = SKY_ORIGIN + spot
+		plot_root.add_to_group("sky_farm")
+		add_child(plot_root)
+		_add_box(plot_root, Vector3(0, 0.08, 0), Vector3(4.2, 0.16, 4.2),
+			Color(0.42, 0.3, 0.2))
+		for x in [-1.8, 1.8]:
+			for z in [-1.8, 1.8]:
+				_add_box(plot_root, Vector3(x, 0.55, z), Vector3(0.12, 1.1, 0.12),
+					Color(0.38, 0.25, 0.14))
+		var plant := MeshInstance3D.new()
+		plant.mesh = Shapes.cube(Vector3(0.7, 0.7, 0.7))
+		plant.position.y = 0.45
+		plot_root.add_child(plant)
+		sky_farm_visuals.append(plant)
+		sky_farm_state.append({"state": "empty", "timer": 0.0})
+		_update_sky_farm_visual(i)
+	_add_world_label(
+		"SKY FARM",
+		SKY_ORIGIN + Vector3(383, 0, 30) + Vector3(0, 4.0, 0),
+		Color(0.7, 0.95, 0.75), 55.0
+	)
 
 
 func _sky_house(parent: Node3D, pos: Vector3, wall_color: Color, roof_color: Color) -> void:
@@ -2031,8 +2093,7 @@ func _build_abandoned_mines(cave: Node3D) -> void:
 		_add_abandoned_mine_ore(cave, mine, Vector3(-4.2, 0, 1.8), "coal")
 		_add_abandoned_mine_ore(cave, mine, Vector3(4.2, 0, 0.2), "coal")
 		_add_abandoned_mine_ore(cave, mine, Vector3(2.2, 0, 4.2), "iron")
-		if index == 0:
-			_build_minecart_ride(cave, mine)
+		_build_minecart_ride(cave, mine)
 		_add_world_label(
 			"ABANDONED MINE",
 			CAVE_ORIGIN + mine.position + Vector3(0, 6.0, 0),
@@ -2041,7 +2102,8 @@ func _build_abandoned_mines(cave: Node3D) -> void:
 
 
 func _build_minecart_ride(cave: Node3D, mine: Node3D) -> void:
-	# A small rail loop beside the first mine. Press E near the cart to ride.
+	# One minecart station at each abandoned mine. Press E near a cart to ride.
+	mine.add_to_group("minecart_station")
 	var loop := [
 		Vector2(-14, -8), Vector2(0, -15), Vector2(14, -8),
 		Vector2(14, 8), Vector2(0, 15), Vector2(-14, 8),
@@ -2066,28 +2128,32 @@ func _build_minecart_ride(cave: Node3D, mine: Node3D) -> void:
 			_add_box(segment, Vector3(x, 0.03, 0), Vector3(0.28, 0.1, 2.1),
 				Color(0.3, 0.2, 0.12))
 
-	minecart_path.clear()
+	var path: Array = []
 	for point in loop:
 		var world := mine.to_global(Vector3(point.x, 0, point.y))
-		minecart_path.append(Vector3(
+		path.append(Vector3(
 			world.x, CAVE_ORIGIN.y + _cave_floor_height(world.x, world.z) + 0.72, world.z
 		))
 
-	minecart = Node3D.new()
-	minecart.name = "RideableMinecart"
-	minecart.add_to_group("minecart")
-	add_child(minecart)
-	minecart.global_position = minecart_path[0]
-	_add_box(minecart, Vector3(0, 0.45, 0), Vector3(2.0, 0.9, 2.6),
+	var cart := Node3D.new()
+	cart.name = "RideableMinecart"
+	cart.add_to_group("minecart")
+	add_child(cart)
+	cart.global_position = path[0]
+	_add_box(cart, Vector3(0, 0.45, 0), Vector3(2.0, 0.9, 2.6),
 		Color(0.38, 0.26, 0.17))
-	_add_box(minecart, Vector3(0, 0.98, 0), Vector3(2.1, 0.16, 2.7),
+	_add_box(cart, Vector3(0, 0.98, 0), Vector3(2.1, 0.16, 2.7),
 		Color(0.52, 0.36, 0.21))
 	for x in [-0.78, 0.78]:
 		for z in [-0.9, 0.9]:
-			_add_box(minecart, Vector3(x, 0.12, z), Vector3(0.25, 0.24, 0.25),
+			_add_box(cart, Vector3(x, 0.12, z), Vector3(0.25, 0.24, 0.25),
 				Color(0.12, 0.12, 0.14))
-	_add_box(minecart, Vector3(0, 1.15, -0.8), Vector3(0.12, 0.5, 0.12),
+	_add_box(cart, Vector3(0, 1.15, -0.8), Vector3(0.12, 0.5, 0.12),
 		Color(0.35, 0.25, 0.45))
+	minecarts.append({"cart": cart, "path": path})
+	if minecart == null:
+		minecart = cart
+		minecart_path = path
 
 
 func _add_abandoned_mine_ore(cave: Node3D, mine: Node3D, local_pos: Vector3, kind: String) -> void:
@@ -3600,7 +3666,7 @@ func feed_dragon() -> void:
 	if not baby_dragon_hatched or pet_dragon == null:
 		_log("Hatch your baby dragon first.")
 		return
-	if dragon_level >= 3:
+	if dragon_level >= 4:
 		_log("Your baby dragon is already fully grown!")
 		return
 	if count_item("dragon_treat") <= 0:
@@ -3615,7 +3681,8 @@ func feed_dragon() -> void:
 	_log("Your baby dragon grew to level %d! %s" % [
 		dragon_level,
 		"Brighter light and faster flying." if dragon_level == 2
-		else "Bigger wings and the fastest flight."
+		else ("Bigger wings and the fastest flight." if dragon_level == 3
+		else "It learned Dragon Spark: a tiny bolt that zaps nearby monsters.")
 	])
 
 
@@ -5214,6 +5281,8 @@ func _process(delta: float) -> void:
 	near_market = false
 	near_museum = false
 	near_sky_shop = false
+	near_sky_quest_board = false
+	near_sky_farm_plot = -1
 	if not in_cave and not in_dive and not in_final and not in_sky:
 		near_market = Vector2(
 			player.global_position.x - MARKET_POS.x,
@@ -5228,6 +5297,20 @@ func _process(delta: float) -> void:
 			player.global_position.x - (SKY_ORIGIN.x + SKY_SHOP_POS.x),
 			player.global_position.z - (SKY_ORIGIN.z + SKY_SHOP_POS.z)
 		).length() < 7.0
+		near_sky_quest_board = Vector2(
+			player.global_position.x - (SKY_ORIGIN.x + SKY_QUEST_BOARD_POS.x),
+			player.global_position.z - (SKY_ORIGIN.z + SKY_QUEST_BOARD_POS.z)
+		).length() < 5.0
+		var closest_sky_plot := 3.8
+		for i in SKY_FARM_PLOTS.size():
+			var plot_pos: Vector3 = SKY_ORIGIN + SKY_FARM_PLOTS[i]
+			var d := Vector2(
+				player.global_position.x - plot_pos.x,
+				player.global_position.z - plot_pos.z
+			).length()
+			if d < closest_sky_plot:
+				closest_sky_plot = d
+				near_sky_farm_plot = i
 	if trader != null and is_instance_valid(trader) and not in_cave and not in_dive and not in_final and not in_sky:
 		near_trader = Vector2(
 			player.global_position.x - trader.global_position.x,
@@ -5294,6 +5377,7 @@ func _process(delta: float) -> void:
 				near_farm_animal = animal
 
 	_update_farm(delta)
+	_update_sky_farm(delta)
 
 	near_treasure = -1
 	if in_cave or in_dive:
@@ -5334,11 +5418,22 @@ func _process(delta: float) -> void:
 		).length() < 3.8
 
 	near_minecart = false
-	if in_cave and minecart != null and is_instance_valid(minecart) and not minecart_riding:
-		near_minecart = Vector2(
-			player.global_position.x - minecart.global_position.x,
-			player.global_position.z - minecart.global_position.z
-		).length() < 5.0
+	near_minecart_index = -1
+	if in_cave and not minecart_riding:
+		var closest_cart := 5.0
+		for i in minecarts.size():
+			var entry: Dictionary = minecarts[i]
+			var cart: Node3D = entry["cart"]
+			if cart == null or not is_instance_valid(cart):
+				continue
+			var cart_distance := Vector2(
+				player.global_position.x - cart.global_position.x,
+				player.global_position.z - cart.global_position.z
+			).length()
+			if cart_distance < closest_cart:
+				closest_cart = cart_distance
+				near_minecart = true
+				near_minecart_index = i
 
 	if hud.forge_panel.visible:
 		if not near_forge or Input.is_action_just_pressed("ui_cancel"):
@@ -5431,6 +5526,11 @@ func _process(delta: float) -> void:
 			leave_sky()
 		elif near_sky_nest:
 			hatch_dragon_egg()
+		elif near_sky_quest_board:
+			quest_board_id = "sky"
+			hud.toggle_quests()
+		elif near_sky_farm_plot >= 0:
+			use_sky_farm_plot(near_sky_farm_plot)
 		elif near_final_portal:
 			if final_portal_open():
 				enter_final()
@@ -5448,6 +5548,7 @@ func _process(delta: float) -> void:
 		elif near_dive_spot:
 			enter_dive()
 		elif near_quest_board:
+			quest_board_id = "village"
 			hud.toggle_quests()
 		elif near_cave_entrance:
 			enter_cave()
@@ -5654,6 +5755,13 @@ func toggle_minecart_ride() -> void:
 		return
 	if not in_cave:
 		return
+	var selected_index := near_minecart_index
+	if selected_index < 0 or selected_index >= minecarts.size():
+		selected_index = 0
+	if selected_index < minecarts.size():
+		var entry: Dictionary = minecarts[selected_index]
+		minecart = entry["cart"]
+		minecart_path = entry["path"]
 	minecart_riding = true
 	minecart_distance = 0.0
 	player.set_cart_riding(true)
@@ -5795,6 +5903,60 @@ func _update_farm_visual(index: int) -> void:
 			plant.scale = Vector3.ONE * clampf(0.35 + growth * 0.65, 0.35, 1.0)
 		else:
 			plant.scale = Vector3.ONE
+
+
+func _update_sky_farm(delta: float) -> void:
+	for i in sky_farm_state.size():
+		var plot: Dictionary = sky_farm_state[i]
+		if String(plot["state"]) == "growing":
+			plot["timer"] = maxf(0.0, float(plot["timer"]) - delta)
+			if float(plot["timer"]) <= 0.0:
+				plot["state"] = "ready"
+				_update_sky_farm_visual(i)
+
+
+func _update_sky_farm_visual(index: int) -> void:
+	if index < 0 or index >= sky_farm_visuals.size():
+		return
+	var state := String(sky_farm_state[index]["state"])
+	var plant: MeshInstance3D = sky_farm_visuals[index]
+	if state == "empty":
+		plant.visible = false
+		return
+	plant.visible = true
+	if state == "growing":
+		var growth := 1.0 - float(sky_farm_state[index]["timer"]) / SKY_FARM_GROW_TIME
+		plant.scale = Vector3.ONE * clampf(0.3 + growth * 0.7, 0.3, 1.0)
+		plant.material_override = _material(Color(0.35, 0.75, 0.35))
+	else:
+		plant.scale = Vector3.ONE
+		plant.material_override = _glow_material(Color(0.55, 0.95, 1.0), 1.8)
+
+
+func use_sky_farm_plot(index: int) -> void:
+	if index < 0 or index >= sky_farm_state.size():
+		return
+	var plot: Dictionary = sky_farm_state[index]
+	var state := String(plot["state"])
+	if state == "empty":
+		if count_item("cloudberry_seed") <= 0:
+			_log("You need Cloudberry Seeds. Lumi sells them in Sky Village.")
+			return
+		remove_item("cloudberry_seed", 1)
+		plot["state"] = "growing"
+		plot["timer"] = SKY_FARM_GROW_TIME
+		play_sound("mine")
+		_update_sky_farm_visual(index)
+		_log("You planted cloudberries. They will grow in %d seconds." % int(SKY_FARM_GROW_TIME))
+	elif state == "ready":
+		add_item("cloudberry", 3)
+		plot["state"] = "empty"
+		plot["timer"] = 0.0
+		play_sound("coin")
+		_update_sky_farm_visual(index)
+		_log("You harvested 3 cloudberries!")
+	else:
+		_log("Cloudberries still growing: %d seconds left." % int(ceil(float(plot["timer"]))))
 
 
 func use_farm_plot(index: int) -> void:
@@ -6055,6 +6217,8 @@ func item_label(item: String) -> String:
 		"coal": return "Coal"
 		"torch": return "Torch"
 		"dragon_treat": return "Dragon Treat"
+		"cloudberry": return "Cloudberries"
+		"cloudberry_seed": return "Cloudberry Seeds"
 		"wheat": return "Wheat"
 		"carrot": return "Carrot"
 		"wheat_seed": return "Wheat Seeds"
@@ -6094,6 +6258,8 @@ func item_color(item: String) -> Color:
 		"coal": return Color(0.16, 0.16, 0.18)
 		"torch": return Color(1.0, 0.6, 0.2)
 		"dragon_treat": return Color(0.55, 0.95, 1.0)
+		"cloudberry": return Color(0.7, 0.5, 1.0)
+		"cloudberry_seed": return Color(0.5, 0.8, 0.65)
 		"wheat": return Color(0.95, 0.82, 0.3)
 		"carrot": return Color(0.95, 0.48, 0.16)
 		"wheat_seed": return Color(0.8, 0.7, 0.3)
@@ -6782,6 +6948,20 @@ func trader_trade(index: int) -> void:
 # ============================================================================
 #  VILLAGE QUESTS
 # ============================================================================
+func current_quests() -> Array:
+	return SKY_VILLAGE_QUESTS if quest_board_id == "sky" else VILLAGE_QUESTS
+
+
+func quest_board_title() -> String:
+	return "SKY VILLAGE QUESTS" if quest_board_id == "sky" else "VILLAGE QUESTS"
+
+
+func quest_board_description() -> String:
+	if quest_board_id == "sky":
+		return "The Sky Village needs cloudberries, crystals and breakfast."
+	return "The villagers need a hand. Bring them what they ask for."
+
+
 func quest_can_do(quest: Dictionary) -> bool:
 	if quests_done.has(String(quest["id"])):
 		return false
@@ -6789,9 +6969,10 @@ func quest_can_do(quest: Dictionary) -> bool:
 
 
 func do_quest(index: int) -> void:
-	if index < 0 or index >= VILLAGE_QUESTS.size():
+	var quests: Array = current_quests()
+	if index < 0 or index >= quests.size():
 		return
-	var quest: Dictionary = VILLAGE_QUESTS[index]
+	var quest: Dictionary = quests[index]
 	if quests_done.has(String(quest["id"])):
 		_log("That quest is already done. Thank you!")
 		return
@@ -7071,6 +7252,7 @@ func save_game(slot: int = -1) -> void:
 		"torch_on": torch_on,
 		"ending_seen": ending_seen,
 		"farm": farm_state,
+		"sky_farm": sky_farm_state,
 		"treasures_found": treasures_found,
 		"museum": museum_donated,
 		"wolf_tamed": wolf_tamed,
@@ -7132,7 +7314,7 @@ func load_game(slot: int = -1) -> bool:
 	wind_boss_defeated = bool(data.get("wind_boss_defeated", false))
 	baby_dragon_hatched = bool(data.get("baby_dragon_hatched", false))
 	dragon_egg_waiting = bool(data.get("dragon_egg_waiting", false))
-	dragon_level = clampi(int(data.get("dragon_level", 1)), 1, 3)
+	dragon_level = clampi(int(data.get("dragon_level", 1)), 1, 4)
 	torch_on = bool(data.get("torch_on", false))
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
@@ -7144,6 +7326,15 @@ func load_game(slot: int = -1) -> bool:
 				farm_state[i]["state"] = String(plot.get("state", "empty"))
 				farm_state[i]["timer"] = float(plot.get("timer", 0.0))
 				_update_farm_visual(i)
+
+	var saved_sky_farm = data.get("sky_farm", [])
+	if saved_sky_farm is Array:
+		for i in mini(sky_farm_state.size(), saved_sky_farm.size()):
+			var plot = saved_sky_farm[i]
+			if plot is Dictionary:
+				sky_farm_state[i]["state"] = String(plot.get("state", "empty"))
+				sky_farm_state[i]["timer"] = float(plot.get("timer", 0.0))
+				_update_sky_farm_visual(i)
 
 	treasures_found = data.get("treasures_found", {})
 	museum_donated.clear()
@@ -7365,6 +7556,15 @@ func current_prompt() -> String:
 		return "Press E to use the Forge"
 	if near_sky_shop:
 		return "Press E to shop at the Sky Village Market"
+	if near_sky_quest_board:
+		return "Press E to read the Sky Village quest board"
+	if near_sky_farm_plot >= 0:
+		var sky_plot: Dictionary = sky_farm_state[near_sky_farm_plot]
+		if String(sky_plot["state"]) == "empty":
+			return "Press E to plant Cloudberries (need a Cloudberry Seed)"
+		if String(sky_plot["state"]) == "growing":
+			return "Cloudberries growing... %d seconds" % int(ceil(float(sky_plot["timer"])))
+		return "Press E to harvest Cloudberries"
 	if near_market:
 		return "Press E to shop at the Village Market"
 	if near_trader:
@@ -7372,7 +7572,7 @@ func current_prompt() -> String:
 	if near_museum:
 		return museum_prompt()
 	if near_pet_dragon:
-		if dragon_level >= 3:
+		if dragon_level >= 4:
 			return "Your baby dragon is fully grown and very proud of you"
 		if count_item("dragon_treat") > 0:
 			return "Press E to feed your baby dragon a Dragon Treat"

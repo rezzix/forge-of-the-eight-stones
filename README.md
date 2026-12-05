@@ -507,8 +507,8 @@ The underground is a round pizza of **four connected cave biomes**:
   real ground, so you can wade through the shallow water or cross the bridge.
 - **Three abandoned mines** sit in the Normal Cave, with broken wooden frames,
   old rails, tipped minecarts, lanterns and leftover **coal and iron ore**.
-  The first mine has a **rideable minecart** on a rail loop — press **E** beside
-  it to ride, and **E** again to hop off.
+  All three mines have **minecart stations** with rideable carts — press **E**
+  beside one to ride its rail loop, and **E** again to hop off.
 - The minimap switches to the **underground map** and shows the wavy coloured
   caves, the exit pad and both underground bosses.
 
@@ -571,9 +571,19 @@ Each treat raises its level:
 
 - **Level 2:** brighter light, faster following and it finds a few shiny coins.
 - **Level 3:** bigger wings, stronger light and the fastest flight.
+- **Level 4:** learns **Dragon Spark**, a little bolt that zaps nearby monsters.
 
 The dragon’s level is saved with your game. It also hovers above the ground,
 so it cannot sink through cave floors, sky islands or the final arena.
+
+### Sky Farm and Sky Village quests
+
+The Sky Village has a small **Cloudberry Farm**. Buy **Cloudberry Seeds** from
+Lumi, plant them with **E**, wait about 30 seconds, then harvest 3 cloudberries.
+
+Next to the village is the **Sky Quest Board**. It offers Sky Village jobs such
+as bringing cloudberries, Sky Crystals or eggs. Rewards include coins, potions,
+bread and more cloudberry seeds.
 
 A return pad takes you home, and falling off an island drops you safely back on
 the main one.
@@ -581,8 +591,8 @@ the main one.
 ### Sky Village shop
 
 The market stall in Sky Village is run by **Lumi the Sky Trader**. Press **E**
-beside it to buy **Dragon Treats**, bread and healing potions, or sell spare
-**Sky Crystals** and eggs for coins.
+beside it to buy **Dragon Treats**, **Cloudberry Seeds**, bread and healing
+potions, or sell spare **Sky Crystals** and eggs for coins.
 
 ### Minimap
 
@@ -756,9 +766,10 @@ teleporting, drawn armour, the wandering trader and his shop, the Village
 Market, the Museum and its fish tank, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
 underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
-and waterfalls, **abandoned mines and the minecart ride**, **coal ore and the
-craftable torch**, all eight stones in one weapon, Dragon Treats and dragon
-levels, the Sky Village shop, random formations, uranium gear,
+and waterfalls, **abandoned mines and the three-station minecart network**,
+**coal ore and the craftable torch**, all eight stones in one weapon, Dragon
+Treats and the four dragon levels, Dragon Spark, the Sky Village shop, Sky Farm,
+Sky Village quests, random formations, uranium gear,
 both underground bosses, the final Guardian and its three phases (normal,
 ground spikes and summoned army), the ending, the final-arena Sky Portal,
 village life and quests,
@@ -769,9 +780,9 @@ Sky Islands DLC, the ten-times-bigger sky world, the rune-arch Sky Portal
 model and swirl shader, the Wind Temple and Wind Guardian, Sky Village, the Sky
 Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
-levels, the Sky Village
-shop, the minecart ride, the pause menu, five named save slots, sound and music,
-and saving and loading. It prints
+levels 1–4, Dragon Spark, the Sky Village shop, Sky Farm, Sky Village quests,
+the three-station minecart network, the pause menu, five named save slots, sound
+and music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

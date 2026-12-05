@@ -590,6 +590,8 @@ func _ready() -> void:
 		_check(game.count_item("coal") > coal_before, "coal ore drops coal")
 	_check(get_tree().get_nodes_in_group("abandoned_mine").size() >= 3,
 		"the cave has abandoned mines")
+	_check(game.minecarts.size() >= 3,
+		"all three abandoned mines have minecart stations")
 	_check(game.minecart != null and is_instance_valid(game.minecart),
 		"one abandoned mine has a rideable minecart")
 	if game.minecart != null:
@@ -1451,6 +1453,43 @@ func _ready() -> void:
 	_check(game.count_item("dragon_treat") > sky_treats,
 		"the Sky Village shop sells Dragon Treats")
 	game.hud.close_shop()
+
+	game.player.global_position = game.SKY_ORIGIN + game.SKY_FARM_PLOTS[0] + Vector3(0, 1.2, 3)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_sky_farm_plot == 0, "you can find the Sky Farm")
+	for i in game.SLOT_COUNT:
+		game.slots[i] = null
+	game.add_item("cloudberry_seed", 1)
+	game.use_sky_farm_plot(0)
+	_check(String(game.sky_farm_state[0]["state"]) == "growing",
+		"cloudberries can be planted")
+	game.sky_farm_state[0]["timer"] = 0.0
+	game._update_sky_farm(0.1)
+	_check(String(game.sky_farm_state[0]["state"]) == "ready",
+		"sky farm crops grow")
+	var cloudberries_before: int = game.count_item("cloudberry")
+	game.use_sky_farm_plot(0)
+	_check(game.count_item("cloudberry") > cloudberries_before,
+		"the Sky Farm harvests cloudberries")
+
+	game.player.global_position = game.SKY_ORIGIN + game.SKY_QUEST_BOARD_POS + Vector3(0, 1.2, 3)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_sky_quest_board, "you can find the Sky Village quest board")
+	game.quest_board_id = "sky"
+	game.hud.toggle_quests()
+	_check(game.hud.quest_panel.visible and game.hud.quest_title_label.text.contains("SKY"),
+		"Sky Village quests open")
+	game.add_item("cloudberry", 2)
+	var sky_quest_coins: int = game.coins
+	game.do_quest(0)
+	_check(game.quests_done.has("sky_berries"), "a Sky Village quest can be completed")
+	_check(game.coins > sky_quest_coins, "Sky Village quests pay coins")
+	game.hud.close_quests()
+
 	for i in game.SLOT_COUNT:
 		game.slots[i] = null
 	var sky_before: int = game.count_item("sky_crystal")
@@ -1498,7 +1537,7 @@ func _ready() -> void:
 		"the baby dragon cannot sink through the floor")
 
 	game.remove_item("stone", game.count_item("stone"))
-	game.add_item("dragon_treat", 2)
+	game.add_item("dragon_treat", 4)
 	game.player.global_position = game.pet_dragon.global_position + Vector3(0, 1.2, 1)
 	await get_tree().process_frame
 	_check(game.near_pet_dragon, "you can stand beside the baby dragon")
@@ -1510,7 +1549,24 @@ func _ready() -> void:
 	game.feed_dragon()
 	_check(game.dragon_level == 3, "the baby dragon can reach level three")
 	game.feed_dragon()
-	_check(game.dragon_level == 3, "the baby dragon stops at level three")
+	_check(game.dragon_level == 4, "the baby dragon can reach level four")
+	game.feed_dragon()
+	_check(game.dragon_level == 4, "the baby dragon stops at level four")
+
+	var spark_target = null
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if enemy != null and is_instance_valid(enemy) and "hp" in enemy and float(enemy.hp) > 0.0:
+			spark_target = enemy
+			break
+	_check(spark_target != null, "there is a monster for the dragon spark")
+	if spark_target != null:
+		spark_target.global_position = game.player.global_position + Vector3(3, 0, 0)
+		var spark_hp_before: float = float(spark_target.hp)
+		game.pet_dragon._fire_spark_at(spark_target)
+		for i in 25:
+			await get_tree().process_frame
+		_check(float(spark_target.hp) < spark_hp_before,
+			"level four Dragon Spark zaps monsters")
 
 	game.toggle_dragon_ride()
 	_check(game.riding_dragon and game.player.mounted,
@@ -1546,7 +1602,7 @@ func _ready() -> void:
 	_check(game.load_game(), "the new DLC save loads")
 	_check(game.save_name == "Final Test", "the save name comes back after loading")
 	_check(game.baby_dragon_hatched, "the hatched baby dragon is saved")
-	_check(game.dragon_level == 3, "the baby dragon's level is saved")
+	_check(game.dragon_level == 4, "the baby dragon's level is saved")
 	_check(game.pet_dragon != null, "the baby dragon comes back after loading")
 	_check(game.wind_boss_defeated, "the Wind Temple stays beaten after loading")
 	_check(game.museum_donated.has("fish"), "museum donations are saved")

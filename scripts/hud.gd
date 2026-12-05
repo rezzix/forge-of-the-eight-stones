@@ -62,6 +62,8 @@ var shop_title_label: Label
 var shop_desc_label: Label
 var quest_panel: PanelContainer
 var quest_list: VBoxContainer
+var quest_title_label: Label
+var quest_desc_label: Label
 var cooking_panel: PanelContainer
 var cooking_list: VBoxContainer
 var pause_panel: PanelContainer
@@ -1057,8 +1059,11 @@ func _build_quests() -> void:
 	box.add_theme_constant_override("separation", 8)
 	margin.add_child(box)
 
-	box.add_child(_label("VILLAGE QUESTS", 24, Color(1.0, 0.82, 0.42)))
-	box.add_child(_label("The villagers need a hand. Bring them what they ask for.", 13, Color(0.75, 0.8, 0.9)))
+	quest_title_label = _label("VILLAGE QUESTS", 24, Color(1.0, 0.82, 0.42))
+	box.add_child(quest_title_label)
+	quest_desc_label = _label(
+		"The villagers need a hand. Bring them what they ask for.", 13, Color(0.75, 0.8, 0.9))
+	box.add_child(quest_desc_label)
 
 	quest_list = VBoxContainer.new()
 	quest_list.add_theme_constant_override("separation", 8)
@@ -1094,8 +1099,13 @@ func refresh_quests() -> void:
 		quest_list.remove_child(child)
 		child.queue_free()
 
-	for i in game.VILLAGE_QUESTS.size():
-		var quest: Dictionary = game.VILLAGE_QUESTS[i]
+	if quest_title_label != null:
+		quest_title_label.text = game.quest_board_title()
+	if quest_desc_label != null:
+		quest_desc_label.text = game.quest_board_description()
+	var quests: Array = game.current_quests()
+	for i in quests.size():
+		var quest: Dictionary = quests[i]
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(0, 52)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
