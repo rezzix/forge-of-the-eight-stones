@@ -23,6 +23,8 @@ const VILLAGER_SCRIPT = preload("res://scripts/villager.gd")
 const TREE_SCRIPT = preload("res://scripts/tree.gd")
 const FARM_ANIMAL_SCRIPT = preload("res://scripts/farm_animal.gd")
 const PET_DRAGON_SCRIPT = preload("res://scripts/pet_dragon.gd")
+const SKY_PORTAL_SCENE = preload("res://assets/models/portal/rune_portal_arch_godot.glb")
+const SKY_PORTAL_SHADER = preload("res://assets/models/portal/portal_swirl_godot4.gdshader")
 
 
 
@@ -1254,35 +1256,50 @@ func _build_sky_portal() -> void:
 	var portal := Node3D.new()
 	portal.name = "SkyPortal"
 	portal.position = SKY_PORTAL_POS
+	# Face the player coming from the Forge.
+	var to_forge := FORGE_POS - SKY_PORTAL_POS
+	to_forge.y = 0.0
+	portal.rotation.y = atan2(-to_forge.x, -to_forge.z)
+	portal.add_to_group("sky_portal_model")
 	add_child(portal)
 
-	var disc := MeshInstance3D.new()
-	var ring := CylinderMesh.new()
-	ring.top_radius = 3.4
-	ring.bottom_radius = 3.4
-	ring.height = 0.12
-	disc.mesh = ring
-	disc.material_override = _material(Color(0.12, 0.2, 0.3))
-	disc.position.y = 0.06
-	portal.add_child(disc)
+	var model = SKY_PORTAL_SCENE.instantiate()
+	model.name = "RunePortalArch"
+	model.position.y = 2.25
+	portal.add_child(model)
 
-	for i in 6:
-		var angle := TAU * float(i) / 6.0
-		var crystal := MeshInstance3D.new()
-		crystal.mesh = Shapes.octahedron(0.3, 0.9)
-		crystal.material_override = _glow_material(Color(0.45, 0.9, 1.0), 2.2)
-		crystal.position = Vector3(cos(angle) * 2.6, 1.2, sin(angle) * 2.6)
-		portal.add_child(crystal)
+	# The GLB's core has no UVs, so a UV-mapped quad carries the swirl shader.
+	var swirl_material := ShaderMaterial.new()
+	swirl_material.shader = SKY_PORTAL_SHADER
+	for side in [-0.33, 0.33]:
+		var swirl := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2.64, 2.64)
+		swirl.mesh = quad
+		swirl.material_override = swirl_material
+		swirl.position = Vector3(0, 2.25, side)
+		portal.add_child(swirl)
+
+	# Collide with the two stone feet, but leave the middle open to walk through.
+	var body := StaticBody3D.new()
+	portal.add_child(body)
+	for x in [-2.0, 2.0]:
+		var collision := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.0, 3.2, 1.2)
+		collision.shape = box
+		collision.position = Vector3(x, 1.6, 0)
+		body.add_child(collision)
 
 	sky_portal_light = OmniLight3D.new()
 	sky_portal_light.light_color = Color(0.45, 0.9, 1.0)
 	sky_portal_light.light_energy = 0.5
-	sky_portal_light.omni_range = 15.0
-	sky_portal_light.position.y = 2.0
+	sky_portal_light.omni_range = 18.0
+	sky_portal_light.position.y = 3.0
 	portal.add_child(sky_portal_light)
 	_add_world_label(
 		"DLC: SKY ISLANDS",
-		SKY_PORTAL_POS + Vector3(0, 4.2, 0),
+		SKY_PORTAL_POS + Vector3(0, 7.0, 0),
 		Color(0.55, 0.9, 1.0), 60.0
 	)
 

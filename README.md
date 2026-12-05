@@ -536,6 +536,9 @@ The **Sky Dragon** waits in the Sky Temple. Beat it for coins, **6 Sky
 Crystals**, a **Dragon Egg**, and a DLC ending screen. Sky Crystal is the
 strongest drawing material (30 base damage, ×2.0 on a drawn weapon).
 
+The Forge **Sky Portal** now uses the rune-arch 3D model, with a swirling
+UV-plane shader for the portal core and solid collision around its stone feet.
+
 The **Wind Guardian** waits in the new **Wind Temple** on the southern island.
 It is an optional challenge: beat it for **4 Sky Crystals** and the temple's
 calm winds. It does not count as one of the eight magic-stone temples.
@@ -720,6 +723,8 @@ scripts/
   villager.gd          friendly villagers in the Savanna and Sky Village
   pet_dragon.gd        the baby dragon that follows you after hatching
   weapon_canvas.gd     the square grid used to draw weapons and armour
+assets/
+  models/portal/       the rune-arch Sky Portal GLB, swirl shader and setup notes
 tests/
   smoke_test.tscn      automated test of the core loop
   screenshot.tscn      takes screenshots of the game
@@ -751,8 +756,9 @@ Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
-Sky Islands DLC, the ten-times-bigger sky world, the Wind Temple and Wind
-Guardian, Sky Village, the Sky Dragon and its Dragon Egg, the baby dragon,
+Sky Islands DLC, the ten-times-bigger sky world, the rune-arch Sky Portal
+model and swirl shader, the Wind Temple and Wind Guardian, Sky Village, the Sky
+Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, Dragon Treats and levels, the Sky Village
 shop, the minecart ride, the pause menu, five named save slots, sound and music,
 and saving and loading. It prints

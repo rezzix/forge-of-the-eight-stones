@@ -1400,6 +1400,8 @@ func _ready() -> void:
 		"the final arena portal takes you to the Sky Islands")
 
 	# --- DLC: Sky Islands and Sky Village -----------------------------------
+	_check(get_tree().get_nodes_in_group("sky_portal_model").size() == 1,
+		"the new rune portal model is built")
 	_check(game.sky_portal_open(), "the Sky Portal opens after the final boss")
 	_check(get_tree().get_nodes_in_group("sky_village").size() == 1,
 		"Sky Village is built")
