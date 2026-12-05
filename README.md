@@ -513,14 +513,19 @@ start a New Game. The ending is saved, so the Guardian stays defeated.
 ### DLC: Sky Islands
 
 After the ending, a **Sky Portal** appears **in the final arena** and at the
-Forge. Press **E** at either one to fly to the **Sky Islands**: four floating
-islands joined by sky bridges, full of **Sky Crystal** ore, clouds and a **Sky
-Temple**. The portal remembers where you came from, so you can return to the
-final arena or the Forge.
+Forge. Press **E** at either one to fly to the **Sky Islands**: **five huge
+floating islands** joined by long sky bridges, ten times wider than before,
+full of **Sky Crystal** ore, clouds, a **Sky Temple** and a **Wind Temple**.
+The portal remembers where you came from, so you can return to the final arena
+or the Forge.
 
-The **Sky Dragon** waits in the temple. Beat it for coins, **6 Sky Crystals**,
-a **Dragon Egg**, and a DLC ending screen. Sky Crystal is the strongest drawing
-material (30 base damage, ×2.0 on a drawn weapon).
+The **Sky Dragon** waits in the Sky Temple. Beat it for coins, **6 Sky
+Crystals**, a **Dragon Egg**, and a DLC ending screen. Sky Crystal is the
+strongest drawing material (30 base damage, ×2.0 on a drawn weapon).
+
+The **Wind Guardian** waits in the new **Wind Temple** on the southern island.
+It is an optional challenge: beat it for **4 Sky Crystals** and the temple's
+calm winds. It does not count as one of the eight magic-stone temples.
 
 ### Sky Village and your baby dragon
 
@@ -717,9 +722,10 @@ Portal, village life and quests,
 weather, wolf training, campfire cooking, farming, fishing, secret vaults,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
-Sky Islands DLC, Sky Village, the Sky Dragon and its Dragon Egg, the baby
-dragon, riding and flying on the baby dragon, the pause menu, sound and music,
-and saving and loading. It prints
+Sky Islands DLC, the ten-times-bigger sky world, the Wind Temple and Wind
+Guardian, Sky Village, the Sky Dragon and its Dragon Egg, the baby dragon,
+riding and flying on the baby dragon, the pause menu, sound and music, and
+saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

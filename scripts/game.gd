@@ -135,11 +135,13 @@ const FINAL_EXIT_PAD := Vector3(0, 0, 26)
 const FINAL_SKY_PAD := Vector3(-14, 0, 18)
 const SKY_PORTAL_POS := Vector3(22, 0, -18)
 const SKY_ORIGIN := Vector3(0, 240, 0)
-const SKY_ARRIVAL := Vector3(0, 1.2, 18)
-const SKY_EXIT_PAD := Vector3(0, 0, 24)
-const SKY_DRAGON_POS := Vector3(0, 0, -55)
-const SKY_VILLAGE_CENTER := Vector3(45, 0, 0)
-const SKY_NEST_POS := Vector3(45, 0, 14)
+## The Sky Islands are ten times wider than the first version.
+const SKY_ARRIVAL := Vector3(0, 1.2, 180)
+const SKY_EXIT_PAD := Vector3(0, 0, 240)
+const SKY_DRAGON_POS := Vector3(0, 0, -550)
+const SKY_WIND_POS := Vector3(0, 0, 550)
+const SKY_VILLAGE_CENTER := Vector3(450, 0, 0)
+const SKY_NEST_POS := Vector3(450, 0, 42)
 const COOKING_RECIPES := [
 	{"id": "cooked_meat", "name": "Cooked Meat", "need": "meat", "amount": 1,
 		"desc": "Cooked meat: +70 food"},
@@ -329,6 +331,8 @@ var near_sky_nest := false
 var sky_portal_light: OmniLight3D
 var sky_dragon: Node3D = null
 var sky_dragon_defeated := false
+var wind_guardian: Node3D = null
+var wind_boss_defeated := false
 var baby_dragon_hatched := false
 var riding_dragon := false
 var pet_dragon: Node3D = null
@@ -1255,20 +1259,28 @@ func _build_sky_portal() -> void:
 
 
 func _build_sky_islands() -> void:
-	_sky_island(Vector3(0, 0, 0), 30.0, Color(0.55, 0.65, 0.75))
-	_sky_island(Vector3(45, 0, 0), 22.0, Color(0.45, 0.55, 0.68))
-	_sky_island(Vector3(-35, 0, -30), 14.0, Color(0.5, 0.58, 0.7))
-	_sky_island(SKY_DRAGON_POS, 18.0, Color(0.4, 0.5, 0.64))
+	# Ten times wider than the original Sky Islands.
+	_sky_island(Vector3(0, 0, 0), 300.0, Color(0.55, 0.65, 0.75))
+	_sky_island(SKY_VILLAGE_CENTER, 220.0, Color(0.45, 0.55, 0.68))
+	_sky_island(Vector3(-350, 0, -300), 140.0, Color(0.5, 0.58, 0.7))
+	_sky_island(SKY_DRAGON_POS, 180.0, Color(0.4, 0.5, 0.64))
+	_sky_island(SKY_WIND_POS, 200.0, Color(0.42, 0.62, 0.66))
 
-	_sky_bridge(Vector3(0, 0, 0), Vector3(45, 0, 0), 6.0)
-	_sky_bridge(Vector3(0, 0, 0), Vector3(-35, 0, -30), 5.0)
-	_sky_bridge(Vector3(0, 0, 0), SKY_DRAGON_POS, 5.0)
+	_sky_bridge(Vector3(0, 0, 0), SKY_VILLAGE_CENTER, 10.0)
+	_sky_bridge(Vector3(0, 0, 0), Vector3(-350, 0, -300), 8.0)
+	_sky_bridge(Vector3(0, 0, 0), SKY_DRAGON_POS, 8.0)
+	_sky_bridge(Vector3(0, 0, 0), SKY_WIND_POS, 8.0)
 
-	# Sky crystals on the islands.
+	# Sky crystals spread across the huge islands.
 	var sky_ore_spots := [
-		Vector3(38, 0, 5), Vector3(50, 0, -4), Vector3(42, 0, -8),
-		Vector3(-30, 0, -24), Vector3(-40, 0, -32),
-		Vector3(-8, 0, -50), Vector3(7, 0, -60), Vector3(0, 0, -48),
+		Vector3(380, 0, 50), Vector3(500, 0, -40), Vector3(420, 0, -80),
+		Vector3(540, 0, 90), Vector3(380, 0, 150),
+		Vector3(-300, 0, -240), Vector3(-400, 0, -320),
+		Vector3(-320, 0, -380), Vector3(-420, 0, -220),
+		Vector3(-80, 0, -500), Vector3(70, 0, -600), Vector3(0, 0, -480),
+		Vector3(-110, 0, -620), Vector3(120, 0, -520),
+		Vector3(-90, 0, 470), Vector3(100, 0, 600), Vector3(40, 0, 640),
+		Vector3(-140, 0, 620), Vector3(140, 0, 500),
 	]
 	for spot in sky_ore_spots:
 		var ore = ORE_SCENE.instantiate()
@@ -1277,15 +1289,15 @@ func _build_sky_islands() -> void:
 		ore.position = SKY_ORIGIN + (spot as Vector3)
 		add_child(ore)
 
-	# Cloud blocks and the Sky Temple.
-	for i in 26:
+	# Bigger clouds fill the much bigger sky.
+	for i in 70:
 		var cloud := MeshInstance3D.new()
 		cloud.mesh = Shapes.cube(Vector3(
-			randf_range(4.0, 12.0), randf_range(0.6, 1.8), randf_range(4.0, 12.0)
+			randf_range(6.0, 28.0), randf_range(1.0, 3.5), randf_range(6.0, 28.0)
 		))
 		cloud.material_override = _material(Color(0.92, 0.96, 1.0))
 		cloud.position = SKY_ORIGIN + Vector3(
-			randf_range(-90, 90), randf_range(-8, 8), randf_range(-90, 90)
+			randf_range(-950, 950), randf_range(-12, 12), randf_range(-950, 950)
 		)
 		add_child(cloud)
 
@@ -1293,16 +1305,44 @@ func _build_sky_islands() -> void:
 	for i in 8:
 		var angle := TAU * float(i) / 8.0
 		var pillar := MeshInstance3D.new()
-		pillar.mesh = Shapes.cube(Vector3(1.0, 10.0, 1.0))
+		pillar.mesh = Shapes.cube(Vector3(2.4, 22.0, 2.4))
 		pillar.material_override = _material(Color(0.35, 0.55, 0.75))
-		pillar.position = temple_center + Vector3(cos(angle) * 10.0, 5.0, sin(angle) * 10.0)
+		pillar.position = temple_center + Vector3(cos(angle) * 30.0, 11.0, sin(angle) * 30.0)
 		add_child(pillar)
 		var gem := MeshInstance3D.new()
-		gem.mesh = Shapes.octahedron(0.45, 1.2)
+		gem.mesh = Shapes.octahedron(1.1, 3.0)
 		gem.material_override = _glow_material(Color(0.5, 0.95, 1.0), 2.5)
-		gem.position = temple_center + Vector3(cos(angle) * 10.0, 10.5, sin(angle) * 10.0)
+		gem.position = temple_center + Vector3(cos(angle) * 30.0, 24.0, sin(angle) * 30.0)
 		add_child(gem)
-	_add_world_label("SKY TEMPLE", temple_center + Vector3(0, 6.0, 0), Color(0.6, 0.95, 1.0), 90.0)
+	_add_world_label("SKY TEMPLE", temple_center + Vector3(0, 28.0, 0),
+		Color(0.6, 0.95, 1.0), 240.0)
+
+	# The new Wind Temple, on the southern island.
+	var wind_center: Vector3 = SKY_ORIGIN + SKY_WIND_POS
+	var wind_temple := Node3D.new()
+	wind_temple.name = "WindTemple"
+	wind_temple.position = wind_center
+	wind_temple.add_to_group("wind_temple")
+	add_child(wind_temple)
+	for i in 10:
+		var angle := TAU * float(i) / 10.0
+		var pillar := MeshInstance3D.new()
+		pillar.mesh = Shapes.cube(Vector3(2.0, 16.0, 2.0))
+		pillar.material_override = _material(Color(0.4, 0.68, 0.72))
+		pillar.position = Vector3(cos(angle) * 28.0, 8.0, sin(angle) * 28.0)
+		wind_temple.add_child(pillar)
+		var gem := MeshInstance3D.new()
+		gem.mesh = Shapes.octahedron(1.0, 2.4)
+		gem.material_override = _glow_material(Color(0.7, 1.0, 0.95), 2.5)
+		gem.position = Vector3(cos(angle) * 28.0, 18.0, sin(angle) * 28.0)
+		wind_temple.add_child(gem)
+	var wind_altar := MeshInstance3D.new()
+	wind_altar.mesh = Shapes.octahedron(4.0, 9.0)
+	wind_altar.material_override = _glow_material(Color(0.72, 1.0, 0.92), 2.4)
+	wind_altar.position.y = 5.0
+	wind_temple.add_child(wind_altar)
+	_add_world_label("WIND TEMPLE", wind_center + Vector3(0, 24.0, 0),
+		Color(0.72, 1.0, 0.95), 240.0)
 
 	var pad := MeshInstance3D.new()
 	var pad_disc := CylinderMesh.new()
@@ -1313,20 +1353,21 @@ func _build_sky_islands() -> void:
 	pad.material_override = _glow_material(Color(1.0, 0.85, 0.4), 2.0)
 	pad.position = SKY_ORIGIN + SKY_EXIT_PAD + Vector3(0, 0.07, 0)
 	add_child(pad)
-	_add_world_label("SKY ISLANDS", SKY_ORIGIN + Vector3(0, 5.0, 12.0),
-		Color(0.7, 0.9, 1.0), 100.0)
+	_add_world_label("SKY ISLANDS", SKY_ORIGIN + Vector3(0, 8.0, 120.0),
+		Color(0.7, 0.9, 1.0), 300.0)
 
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.7, 0.9, 1.0)
 	light.light_energy = 3.0
-	light.omni_range = 80.0
-	light.position = SKY_ORIGIN + Vector3(0, 20, 0)
+	light.omni_range = 800.0
+	light.position = SKY_ORIGIN + Vector3(0, 60, 0)
 	add_child(light)
 
 
 func _sky_island(center: Vector3, radius: float, color: Color) -> void:
 	var body := StaticBody3D.new()
 	body.position = SKY_ORIGIN + center
+	body.add_to_group("sky_island")
 	add_child(body)
 	var mesh := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -1381,8 +1422,8 @@ func _build_sky_village() -> void:
 	# A pale stone plaza where the sky bridge arrives.
 	var plaza := MeshInstance3D.new()
 	var plaza_disc := CylinderMesh.new()
-	plaza_disc.top_radius = 8.0
-	plaza_disc.bottom_radius = 8.0
+	plaza_disc.top_radius = 24.0
+	plaza_disc.bottom_radius = 24.0
 	plaza_disc.height = 0.1
 	plaza.mesh = plaza_disc
 	plaza.material_override = _material(Color(0.72, 0.8, 0.9))
@@ -1390,17 +1431,17 @@ func _build_sky_village() -> void:
 	village.add_child(plaza)
 
 	var houses := [
-		[Vector3(-10, 0, -9), Color(0.92, 0.83, 0.62), Color(0.42, 0.28, 0.55)],
-		[Vector3(10, 0, -9), Color(0.78, 0.87, 0.96), Color(0.3, 0.32, 0.6)],
-		[Vector3(-10, 0, 9), Color(0.95, 0.8, 0.68), Color(0.52, 0.27, 0.34)],
-		[Vector3(10, 0, 9), Color(0.8, 0.92, 0.82), Color(0.26, 0.42, 0.56)],
+		[Vector3(-30, 0, -27), Color(0.92, 0.83, 0.62), Color(0.42, 0.28, 0.55)],
+		[Vector3(30, 0, -27), Color(0.78, 0.87, 0.96), Color(0.3, 0.32, 0.6)],
+		[Vector3(-30, 0, 27), Color(0.95, 0.8, 0.68), Color(0.52, 0.27, 0.34)],
+		[Vector3(30, 0, 27), Color(0.8, 0.92, 0.82), Color(0.26, 0.42, 0.56)],
 	]
 	for data in houses:
 		_sky_house(village, data[0], data[1], data[2])
 
 	# The cloud beacon in the middle of the plaza.
 	var beacon := Node3D.new()
-	beacon.position = Vector3(0, 0, -3)
+	beacon.position = Vector3(0, 0, -9)
 	village.add_child(beacon)
 	_add_box(beacon, Vector3(0, 2.1, 0), Vector3(0.45, 4.2, 0.45), Color(0.42, 0.55, 0.7))
 	var beacon_gem := MeshInstance3D.new()
@@ -1417,7 +1458,7 @@ func _build_sky_village() -> void:
 
 	# A small market stall. It is decoration for now; the villagers love it.
 	var stall := Node3D.new()
-	stall.position = Vector3(14, 0, 0)
+	stall.position = Vector3(42, 0, 0)
 	village.add_child(stall)
 	_add_box(stall, Vector3(-2.1, 1.2, 0), Vector3(0.22, 2.4, 0.22), Color(0.42, 0.28, 0.15))
 	_add_box(stall, Vector3(2.1, 1.2, 0), Vector3(0.22, 2.4, 0.22), Color(0.42, 0.28, 0.15))
@@ -1427,7 +1468,7 @@ func _build_sky_village() -> void:
 	# The nest at the edge of the village.
 	var nest := Node3D.new()
 	nest.name = "DragonNest"
-	nest.position = Vector3(0, 0, 14)
+	nest.position = Vector3(0, 0, 42)
 	nest.add_to_group("sky_nest")
 	village.add_child(nest)
 	var nest_disc := MeshInstance3D.new()
@@ -1464,19 +1505,19 @@ func _build_sky_village() -> void:
 
 	# A wooden sign at the entrance.
 	var sign_node := Node3D.new()
-	sign_node.position = Vector3(-16, 0, -4)
+	sign_node.position = Vector3(-48, 0, -12)
 	village.add_child(sign_node)
 	_add_box(sign_node, Vector3(0, 1.6, 0), Vector3(0.2, 3.2, 0.2), Color(0.4, 0.28, 0.16))
 	_add_box(sign_node, Vector3(0, 3.1, 0), Vector3(4.0, 1.1, 0.2), Color(0.62, 0.45, 0.25))
 
 	_add_world_label(
 		"SKY VILLAGE",
-		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 6.2, -2),
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 10.0, -6),
 		Color(0.65, 0.95, 1.0), 90.0
 	)
 
 	_add_villager(
-		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(-6, 0, 2),
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(-18, 0, 6),
 		"Nia the Cloud Keeper", Color(0.4, 0.65, 0.85),
 		[
 			"Welcome to Sky Village! The clouds hold us up.",
@@ -1485,7 +1526,7 @@ func _build_sky_village() -> void:
 		]
 	)
 	_add_villager(
-		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(7, 0, 2),
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(21, 0, 6),
 		"Pip the Sky Baker", Color(0.9, 0.7, 0.45),
 		[
 			"I bake cloud buns every morning. They taste like air!",
@@ -1494,7 +1535,7 @@ func _build_sky_village() -> void:
 		]
 	)
 	sky_elder = _add_villager(
-		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 0, 5),
+		SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 0, 15),
 		"Elder Sol", Color(0.55, 0.45, 0.75),
 		[
 			"The Sky Dragon guards the temple to the north.",
@@ -3254,6 +3295,7 @@ func enter_sky(from_final: bool = false) -> void:
 	in_final = false
 	breath = 100.0
 	_spawn_sky_dragon()
+	_spawn_wind_guardian()
 	play_sound("roar")
 	_log("Welcome to the Sky Islands DLC!")
 
@@ -3292,12 +3334,48 @@ func _spawn_sky_dragon() -> void:
 	dragon.stone_name = ""
 	dragon.game = self
 	dragon.home = SKY_ORIGIN + SKY_DRAGON_POS
-	dragon.arena_radius = 16.0
-	dragon.scale = Vector3.ONE * 1.5
+	dragon.arena_radius = 45.0
+	dragon.scale = Vector3.ONE * 2.2
 	dragon.position = dragon.home + Vector3(0, 1.0, 0)
 	add_child(dragon)
 	bosses.append(dragon)
 	sky_dragon = dragon
+
+
+func _spawn_wind_guardian() -> void:
+	if wind_boss_defeated:
+		return
+	if wind_guardian != null and is_instance_valid(wind_guardian):
+		return
+	var wind = BOSS_SCENE.instantiate()
+	wind.boss_name = "WIND GUARDIAN"
+	wind.max_hp = 420.0
+	wind.move_speed = 8.0
+	wind.touch_damage = 20.0
+	wind.coin_reward = 180
+	wind.ability = "shock"
+	wind.body_color = Color(0.35, 0.65, 0.68)
+	wind.eye_color = Color(0.75, 1.0, 0.9)
+	wind.wind_boss = true
+	wind.biome_id = "wind"
+	wind.stone_key = ""
+	wind.stone_name = ""
+	wind.game = self
+	wind.home = SKY_ORIGIN + SKY_WIND_POS
+	wind.arena_radius = 45.0
+	wind.scale = Vector3.ONE * 1.4
+	wind.position = wind.home + Vector3(0, 1.0, 0)
+	add_child(wind)
+	bosses.append(wind)
+	wind_guardian = wind
+
+
+func on_wind_boss_defeated() -> void:
+	wind_boss_defeated = true
+	add_item("sky_crystal", 4)
+	save_game()
+	play_sound("quest")
+	_log("The Wind Guardian is defeated! The Wind Temple is calm again.")
 
 
 func on_sky_boss_defeated() -> void:
@@ -6407,6 +6485,7 @@ func save_game() -> void:
 		"quests_done": quests_done,
 		"final_boss_defeated": final_boss_defeated,
 		"sky_dragon_defeated": sky_dragon_defeated,
+		"wind_boss_defeated": wind_boss_defeated,
 		"baby_dragon_hatched": baby_dragon_hatched,
 		"torch_on": torch_on,
 		"ending_seen": ending_seen,
@@ -6465,6 +6544,7 @@ func load_game() -> bool:
 	quests_done = data.get("quests_done", {})
 	final_boss_defeated = bool(data.get("final_boss_defeated", false))
 	sky_dragon_defeated = bool(data.get("sky_dragon_defeated", false))
+	wind_boss_defeated = bool(data.get("wind_boss_defeated", false))
 	baby_dragon_hatched = bool(data.get("baby_dragon_hatched", false))
 	torch_on = bool(data.get("torch_on", false))
 	ending_seen = bool(data.get("ending_seen", false))

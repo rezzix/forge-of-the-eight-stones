@@ -1340,8 +1340,13 @@ func _ready() -> void:
 		"Sky Village has houses")
 	_check(get_tree().get_nodes_in_group("sky_nest").size() == 1,
 		"Sky Village has a dragon nest")
+	_check(get_tree().get_nodes_in_group("sky_island").size() >= 5,
+		"the Sky Islands are ten times bigger")
+	_check(get_tree().get_nodes_in_group("wind_temple").size() == 1,
+		"the Wind Temple is built")
 	_check(game.sky_elder != null, "Elder Sol waits in Sky Village")
 	_check(game.sky_dragon != null, "the Sky Dragon appears")
+	_check(game.wind_guardian != null, "the Wind Guardian appears")
 	var sky_before: int = game.count_item("sky_crystal")
 	var egg_before: int = game.count_item("dragon_egg")
 	game.sky_dragon.take_damage(99999.0)
@@ -1353,6 +1358,14 @@ func _ready() -> void:
 	_check(game.hud.ending_panel.visible, "the DLC ending screen appears")
 	game.hud.close_ending()
 	_check(not get_tree().paused, "you can keep playing after the DLC")
+
+	var wind_before: int = game.count_item("sky_crystal")
+	game.wind_guardian.take_damage(99999.0)
+	_check(game.wind_boss_defeated, "the Wind Guardian is defeated")
+	_check(game.count_item("sky_crystal") >= wind_before + 4,
+		"the Wind Guardian drops sky crystals")
+	_check(not game.defeated_temples.has("wind"),
+		"the Wind Temple is an optional DLC challenge")
 
 	var nest_pos: Vector3 = game.SKY_ORIGIN + game.SKY_NEST_POS
 	game.player.global_position = nest_pos + Vector3(0, 1.2, 0)
@@ -1400,6 +1413,7 @@ func _ready() -> void:
 	_check(game.load_game(), "the new DLC save loads")
 	_check(game.baby_dragon_hatched, "the hatched baby dragon is saved")
 	_check(game.pet_dragon != null, "the baby dragon comes back after loading")
+	_check(game.wind_boss_defeated, "the Wind Temple stays beaten after loading")
 	_check(game.museum_donated.has("fish"), "museum donations are saved")
 	_check(game.museum_displays["fish"].visible, "museum displays come back")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path()))

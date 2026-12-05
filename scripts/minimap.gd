@@ -157,8 +157,12 @@ func _draw() -> void:
 					draw_circle(chest, 4.5, Color(1.0, 0.85, 0.4))
 		elif game.in_sky:
 			draw_circle(middle, MAP_RADIUS, Color(0.16, 0.3, 0.48, 0.96))
-			for spot in [Vector2(0, 0), Vector2(45, 0), Vector2(-35, -30), Vector2(0, -55)]:
+			for spot in [
+				Vector2(0, 0), Vector2(450, 0), Vector2(-350, -300),
+				Vector2(0, -550), Vector2(0, 550),
+			]:
 				draw_circle(middle + spot * zoom, 4.0, Color(0.7, 0.85, 0.95))
+			draw_circle(middle + Vector2(0, 550) * zoom, 6.0, Color(0.7, 1.0, 0.92))
 
 		var me: Vector2 = middle + marker_world * zoom
 		var forward_3d: Vector3 = game.player.visuals.global_basis * Vector3(0, 0, -1)

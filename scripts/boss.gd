@@ -28,6 +28,7 @@ extends CharacterBody3D
 @export var biome_id := "rock"
 @export var final_boss := false
 @export var sky_boss := false
+@export var wind_boss := false
 @export var body_color := Color(0.36, 0.31, 0.3)
 @export var eye_color := Color(1.0, 0.45, 0.15)
 
@@ -299,6 +300,8 @@ func die() -> void:
 		game.on_final_boss_defeated()
 	elif sky_boss:
 		game.on_sky_boss_defeated()
+	elif wind_boss:
+		game.on_wind_boss_defeated()
 	else:
 		game.on_boss_defeated(biome_id, stone_key, stone_name)
 	queue_free()
