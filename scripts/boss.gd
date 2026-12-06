@@ -145,6 +145,60 @@ func _build_golem_model(scene: PackedScene) -> void:
 	# The golem models face +Z; the boss logic faces -Z.
 	golem.rotation.y = PI
 	visual.add_child(golem)
+	_fix_model_meshes(golem)
+
+
+## The exported golems have no vertex normals, which makes Godot draw only
+## their shadows. Rebuild each mesh with generated normals and show both sides.
+func _fix_model_meshes(root: Node3D) -> void:
+	for mesh_node in root.find_children("*", "MeshInstance3D", true, false):
+		var source: Mesh = mesh_node.mesh
+		if source == null:
+			continue
+		var rebuilt := ArrayMesh.new()
+		for s in source.get_surface_count():
+			var arrays: Array = source.surface_get_arrays(s)
+			var verts = arrays[Mesh.ARRAY_VERTEX]
+			if verts == null or verts.is_empty():
+				continue
+			var indices = arrays[Mesh.ARRAY_INDEX]
+			var builder := SurfaceTool.new()
+			builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+			if indices != null and indices.size() > 0:
+				for index in indices:
+					builder.add_vertex(verts[int(index)])
+			else:
+				for vertex in verts:
+					builder.add_vertex(vertex)
+			builder.generate_normals()
+			var new_arrays: Array = builder.commit_to_arrays()
+			var new_verts = new_arrays[Mesh.ARRAY_VERTEX]
+			var normals = new_arrays[Mesh.ARRAY_NORMAL]
+			if normals != null and new_verts != null and new_verts.size() > 0:
+				var center := Vector3.ZERO
+				for vertex in new_verts:
+					center += vertex
+				center /= float(new_verts.size())
+				var score := 0.0
+				for i in mini(new_verts.size(), normals.size()):
+					var offset: Vector3 = new_verts[i] - center
+					if offset.length() > 0.01:
+						score += normals[i].dot(offset.normalized())
+				if score < 0.0:
+					for i in normals.size():
+						normals[i] = -normals[i]
+					new_arrays[Mesh.ARRAY_NORMAL] = normals
+			var surface_index := rebuilt.get_surface_count()
+			rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, new_arrays)
+			var original_mat = source.surface_get_material(s)
+			if original_mat is StandardMaterial3D:
+				var fixed_mat: StandardMaterial3D = original_mat.duplicate()
+				fixed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				rebuilt.surface_set_material(surface_index, fixed_mat)
+			elif original_mat != null:
+				rebuilt.surface_set_material(surface_index, original_mat)
+		if rebuilt.get_surface_count() > 0:
+			mesh_node.mesh = rebuilt
 
 
 func _build_final_model() -> void:
@@ -155,6 +209,7 @@ func _build_final_model() -> void:
 	# The model faces +Z; the boss logic faces -Z.
 	final_model.rotation.y = PI
 	visual.add_child(final_model)
+	_fix_model_meshes(final_model)
 
 	# The exported model includes a museum-style display base. Remove it.
 	for part in final_model.find_children("*", "MeshInstance3D", true, false):

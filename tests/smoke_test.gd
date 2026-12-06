@@ -32,6 +32,16 @@ func _ready() -> void:
 	_check(get_tree().get_nodes_in_group("boss").size() == 8, "eight bosses (%d)" % get_tree().get_nodes_in_group("boss").size())
 	_check(get_tree().get_nodes_in_group("temple_boss_model").size() == 8,
 		"all eight temple bosses use golem models")
+	var test_golem = get_tree().get_nodes_in_group("temple_boss_model")[0]
+	var test_meshes: Array = test_golem.find_children("*", "MeshInstance3D", true, false)
+	var golem_has_normals := true
+	for mesh_node in test_meshes:
+		var mesh: Mesh = mesh_node.mesh
+		for s in mesh.get_surface_count():
+			var arrays: Array = mesh.surface_get_arrays(s)
+			if arrays[Mesh.ARRAY_NORMAL] == null:
+				golem_has_normals = false
+	_check(golem_has_normals, "golem meshes have visible normals")
 	_check(get_tree().get_nodes_in_group("enemy").size() >= 10, "monsters spawned (%d)" % get_tree().get_nodes_in_group("enemy").size())
 	_check(game.hunger > 90.0, "the food bar starts full")
 	_check(game.hunger < 100.0, "food goes down over time")
