@@ -122,6 +122,21 @@ const SKY_SHOP_OFFERS := [
 const SKY_FARM_PLOTS := [Vector3(380, 0, 30), Vector3(386, 0, 30)]
 const SKY_FARM_GROW_TIME := 30.0
 const SKY_QUEST_BOARD_POS := Vector3(520, 0, -30)
+const SKY_FISHING_POS := Vector3(340, 0, 30)
+const CAVE_FISHING_POS := Vector3(430, 0, 590)
+const FISH_SPECIES := ["fish", "golden_fish", "cave_fish", "sky_fish"]
+const FISH_NAMES := {
+	"fish": "Blue Fish",
+	"golden_fish": "Golden Fish",
+	"cave_fish": "Cave Fish",
+	"sky_fish": "Sky Fish",
+}
+const FISH_COLORS := {
+	"fish": Color(0.4, 0.72, 1.0),
+	"golden_fish": Color(1.0, 0.82, 0.25),
+	"cave_fish": Color(0.55, 0.9, 1.0),
+	"sky_fish": Color(0.75, 0.95, 1.0),
+}
 const SKY_VILLAGE_QUESTS := [
 	{"id": "sky_berries", "name": "Cloudberry harvest",
 		"item": "cloudberry", "amount": 5, "coins": 60, "give": {"potion_heal": 1}},
@@ -137,6 +152,7 @@ const FARM_PLOTS := [
 ]
 const FARM_GROW_TIME := 25.0
 const FARM_PEN_POS := Vector3(-24, 0, -14)
+const HOME_POS := Vector3(-42, 0, 30)
 const FARM_CROPS := ["berry", "berry", "wheat", "carrot"]
 const CROP_SEEDS := {"berry": "berry", "wheat": "wheat_seed", "carrot": "carrot_seed"}
 const CROP_NAMES := {"berry": "berries", "wheat": "wheat", "carrot": "carrots"}
@@ -326,6 +342,12 @@ var wolf_tamed := false
 var near_trader := false
 var near_market := false
 var near_museum := false
+var near_home := false
+var home_stage := 0
+var home_root: Node3D = null
+var home_walls: Array = []
+var home_roof: Array = []
+var home_cozy: Array = []
 var near_sky_shop := false
 var near_sky_quest_board := false
 var near_sky_farm_plot := -1
@@ -345,6 +367,10 @@ var near_quest_board := false
 var near_campfire := false
 var near_farm_plot := -1
 var near_fishing := false
+var near_cave_fishing := false
+var near_sky_fishing := false
+var fish_collection: Dictionary = {}
+var museum_fish_displays: Dictionary = {}
 var near_treasure := -1
 var near_dive_spot := false
 var near_dive_exit := false
@@ -606,6 +632,7 @@ func _build_world() -> void:
 	_add_biomes()
 	_build_forge()
 	_build_campfire()
+	_build_home()
 	_build_farm()
 	_build_farm_pen()
 	_build_fishing()
@@ -618,6 +645,7 @@ func _build_world() -> void:
 	_build_museum()
 	_build_sky_village()
 	_build_sky_farm()
+	_build_sky_fishing()
 	_build_safe_zone()
 	_build_chests()
 	_build_bridges()
@@ -1022,6 +1050,98 @@ func _build_campfire() -> void:
 	light.position.y = 1.5
 	fire.add_child(light)
 	_add_world_label("CAMPFIRE", CAMPFIRE_POS + Vector3(0, 3.0, 0), Color(1.0, 0.7, 0.35), 45.0)
+
+
+func _build_home() -> void:
+	home_root = Node3D.new()
+	home_root.name = "PlayerHome"
+	home_root.position = HOME_POS
+	home_root.add_to_group("home")
+	add_child(home_root)
+
+	_add_box(home_root, Vector3(0, 0.15, 0), Vector3(8.8, 0.3, 7.6),
+		Color(0.46, 0.35, 0.24))
+	_add_box(home_root, Vector3(0, 0.55, 0), Vector3(7.8, 0.5, 6.6),
+		Color(0.55, 0.42, 0.28))
+	_add_box(home_root, Vector3(-5.6, 1.4, 0), Vector3(0.22, 2.8, 0.22),
+		Color(0.38, 0.25, 0.14))
+	_add_box(home_root, Vector3(-5.6, 2.8, 0), Vector3(1.8, 0.8, 0.22),
+		Color(0.62, 0.45, 0.25))
+	_add_world_label("YOUR HOME", HOME_POS + Vector3(0, 5.2, 0),
+		Color(1.0, 0.85, 0.5), 70.0)
+
+	var wall_color := Color(0.78, 0.66, 0.45)
+	var wall_dark := Color(0.5, 0.35, 0.22)
+	home_walls = [
+		_add_box(home_root, Vector3(0, 1.9, -3.5), Vector3(8.4, 3.6, 0.34), wall_color),
+		_add_box(home_root, Vector3(-4.2, 1.9, 0), Vector3(0.34, 3.6, 7.0), wall_color),
+		_add_box(home_root, Vector3(4.2, 1.9, 0), Vector3(0.34, 3.6, 7.0), wall_color),
+		_add_box(home_root, Vector3(-2.6, 1.9, 3.5), Vector3(2.8, 3.6, 0.34), wall_color),
+		_add_box(home_root, Vector3(2.6, 1.9, 3.5), Vector3(2.8, 3.6, 0.34), wall_color),
+		_add_box(home_root, Vector3(0, 3.2, 3.5), Vector3(2.4, 0.8, 0.34), wall_dark),
+	]
+
+	var roof := MeshInstance3D.new()
+	roof.mesh = Shapes.pyramid(10.2, 3.2)
+	roof.material_override = _material(Color(0.47, 0.28, 0.2))
+	roof.position.y = 3.6
+	home_root.add_child(roof)
+	home_roof = [roof]
+	var chimney := _add_box(home_root, Vector3(2.6, 5.0, -1.5),
+		Vector3(0.8, 2.0, 0.8), Color(0.42, 0.3, 0.22))
+	home_roof.append(chimney)
+
+	home_cozy = [
+		_add_box(home_root, Vector3(-2.2, 0.8, -1.5), Vector3(3.2, 0.5, 2.2),
+			Color(0.55, 0.35, 0.45)),
+		_add_box(home_root, Vector3(-2.2, 1.15, -2.3), Vector3(2.8, 0.35, 0.5),
+			Color(0.85, 0.8, 0.9)),
+		_add_box(home_root, Vector3(2.2, 0.85, -1.8), Vector3(1.6, 1.2, 1.2),
+			Color(0.5, 0.32, 0.16)),
+		_add_box(home_root, Vector3(2.2, 1.5, -1.8), Vector3(1.7, 0.16, 1.3),
+			Color(0.65, 0.45, 0.22)),
+		_add_box(home_root, Vector3(0, 0.62, 0.8), Vector3(3.4, 0.08, 2.4),
+			Color(0.55, 0.75, 0.7)),
+	]
+	_update_home_visual()
+
+
+func _update_home_visual() -> void:
+	for part in home_walls:
+		part.visible = home_stage >= 1
+	for part in home_roof:
+		part.visible = home_stage >= 2
+	for part in home_cozy:
+		part.visible = home_stage >= 3
+
+
+func build_home() -> void:
+	if home_stage >= 3:
+		_log("Your home is complete and cozy!")
+		return
+	var costs: Dictionary = {}
+	match home_stage:
+		0:
+			costs = {"wood": 20}
+		1:
+			costs = {"wood": 10, "hardwood": 5}
+		_:
+			costs = {"stone": 10, "hardwood": 5}
+	for item in costs:
+		if count_item(String(item)) < int(costs[item]):
+			_log("You need %d %s to build the next part." % [
+				int(costs[item]), item_label(String(item)).to_lower()
+			])
+			return
+	for item in costs:
+		remove_item(String(item), int(costs[item]))
+	home_stage += 1
+	_update_home_visual()
+	play_sound("quest")
+	save_game()
+	_log("Your home grew! It is now stage %d of 3." % home_stage)
+	if home_stage >= 3:
+		_log("Your home is complete! A bed, a chest and a cozy rug are ready.")
 
 
 func _build_farm() -> void:
@@ -1665,6 +1785,25 @@ func _build_sky_farm() -> void:
 	)
 
 
+func _build_sky_fishing() -> void:
+	var pond_pos := SKY_ORIGIN + SKY_FISHING_POS
+	var pond := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 8.0
+	disc.bottom_radius = 8.0
+	disc.height = 0.08
+	pond.mesh = disc
+	pond.material_override = _glow_material(Color(0.35, 0.65, 0.9), 0.5)
+	pond.position = pond_pos + Vector3(0, 0.06, 0)
+	pond.add_to_group("sky_fishing")
+	add_child(pond)
+	for i in 3:
+		_add_box(self, pond_pos + Vector3(-2.0 + float(i) * 2.0, 0.3, 5.0),
+			Vector3(1.8, 0.16, 2.2), Color(0.42, 0.28, 0.15))
+	_add_world_label("SKY FISHING", pond_pos + Vector3(0, 4.0, 5.0),
+		Color(0.65, 0.9, 1.0), 55.0)
+
+
 func _sky_house(parent: Node3D, pos: Vector3, wall_color: Color, roof_color: Color) -> void:
 	var house := Node3D.new()
 	house.position = pos
@@ -1954,6 +2093,7 @@ func _build_cave() -> void:
 	_spawn_cave_coal(cave)
 	_build_abandoned_mines(cave)
 	_build_cave_river(cave)
+	_build_cave_fishing(cave)
 
 	# The way back up, right where you climb down.
 	var pad := MeshInstance3D.new()
@@ -2017,6 +2157,27 @@ func _add_cave_coal(cave: Node3D, spot: Vector2) -> void:
 	ore.position = Vector3(spot.x, _cave_floor_height(spot.x, spot.y), spot.y)
 	ore.rotation.y = randf_range(0.0, TAU)
 	cave.add_child(ore)
+
+
+func _build_cave_fishing(cave: Node3D) -> void:
+	var y := _cave_floor_height(CAVE_FISHING_POS.x, CAVE_FISHING_POS.z)
+	var dock := Node3D.new()
+	dock.name = "CaveFishingDock"
+	dock.position = Vector3(CAVE_FISHING_POS.x, y, CAVE_FISHING_POS.z)
+	dock.add_to_group("cave_fishing")
+	cave.add_child(dock)
+	for x in [-2.0, 2.0]:
+		_add_box(dock, Vector3(x, 0.15, 0), Vector3(4.4, 0.2, 2.4),
+			Color(0.4, 0.27, 0.15))
+	_add_box(dock, Vector3(2.2, 1.3, 0), Vector3(0.12, 2.6, 0.12),
+		Color(0.35, 0.22, 0.12))
+	_add_box(dock, Vector3(2.2, 2.5, 0), Vector3(0.8, 0.5, 0.3),
+		Color(0.55, 0.8, 1.0))
+	_add_world_label(
+		"CAVE FISHING",
+		CAVE_ORIGIN + Vector3(CAVE_FISHING_POS.x, y + 4.0, CAVE_FISHING_POS.z),
+		Color(0.55, 0.9, 1.0), 55.0
+	)
 
 
 func _build_abandoned_mines(cave: Node3D) -> void:
@@ -3666,7 +3827,7 @@ func feed_dragon() -> void:
 	if not baby_dragon_hatched or pet_dragon == null:
 		_log("Hatch your baby dragon first.")
 		return
-	if dragon_level >= 4:
+	if dragon_level >= 5:
 		_log("Your baby dragon is already fully grown!")
 		return
 	if count_item("dragon_treat") <= 0:
@@ -3682,7 +3843,8 @@ func feed_dragon() -> void:
 		dragon_level,
 		"Brighter light and faster flying." if dragon_level == 2
 		else ("Bigger wings and the fastest flight." if dragon_level == 3
-		else "It learned Dragon Spark: a tiny bolt that zaps nearby monsters.")
+		else ("It learned Dragon Spark: a tiny bolt that zaps nearby monsters."
+		if dragon_level == 4 else "Dragon Storm! Its sparks are stronger and strike two monsters."))
 	])
 
 
@@ -4405,6 +4567,36 @@ func _build_museum() -> void:
 		Color(0.55, 0.9, 1.0), 50.0
 	)
 
+	# A fish collection shelf beside the tank. Each fish appears when caught.
+	_add_box(museum, Vector3(4.5, 1.0, 5.2), Vector3(7.4, 0.3, 1.8),
+		Color(0.48, 0.34, 0.2))
+	for i in FISH_SPECIES.size():
+		var species := String(FISH_SPECIES[i])
+		var display := Node3D.new()
+		display.name = "FishDisplay_" + species
+		display.position = Vector3(2.0 + float(i) * 2.0, 1.35, 5.2)
+		display.add_to_group("museum_fish")
+		museum.add_child(display)
+		var mat := Shapes.material(FISH_COLORS[species])
+		var body := Shapes.cube_node(Vector3(1.15, 0.45, 0.28), mat)
+		display.add_child(body)
+		var tail := Shapes.cube_node(Vector3(0.42, 0.32, 0.12),
+			Shapes.material(FISH_COLORS[species].darkened(0.2)))
+		tail.position = Vector3(0.72, 0, 0)
+		display.add_child(tail)
+		var eye := Shapes.cube_node(Vector3(0.08, 0.08, 0.05),
+			Shapes.material(Color(0.04, 0.04, 0.08)))
+		eye.position = Vector3(-0.38, 0.08, 0.16)
+		display.add_child(eye)
+		display.visible = false
+		museum_fish_displays[species] = display
+	_add_world_label(
+		"FISH COLLECTION",
+		MUSEUM_POS + Vector3(4.5, 4.3, 5.2),
+		Color(0.55, 0.9, 1.0), 50.0
+	)
+	_refresh_museum_fish()
+
 	# Pedestals for the museum collection.
 	var pedestal_positions := [
 		Vector3(-6, 0, -4), Vector3(-3, 0, -4), Vector3(0, 0, -4),
@@ -4444,6 +4636,12 @@ func _build_museum() -> void:
 	)
 
 	_refresh_museum()
+
+
+func _refresh_museum_fish() -> void:
+	for species in FISH_SPECIES:
+		if museum_fish_displays.has(species):
+			museum_fish_displays[species].visible = fish_collection.has(String(species))
 
 
 func _refresh_museum() -> void:
@@ -5280,6 +5478,7 @@ func _process(delta: float) -> void:
 	near_trader = false
 	near_market = false
 	near_museum = false
+	near_home = false
 	near_sky_shop = false
 	near_sky_quest_board = false
 	near_sky_farm_plot = -1
@@ -5292,6 +5491,10 @@ func _process(delta: float) -> void:
 			player.global_position.x - MUSEUM_POS.x,
 			player.global_position.z - MUSEUM_POS.z
 		).length() < 9.0
+		near_home = Vector2(
+			player.global_position.x - HOME_POS.x,
+			player.global_position.z - HOME_POS.z
+		).length() < 6.0
 	if in_sky:
 		near_sky_shop = Vector2(
 			player.global_position.x - (SKY_ORIGIN.x + SKY_SHOP_POS.x),
@@ -5339,6 +5542,18 @@ func _process(delta: float) -> void:
 	near_campfire = false
 	near_farm_plot = -1
 	near_fishing = false
+	near_cave_fishing = false
+	near_sky_fishing = false
+	if in_cave:
+		near_cave_fishing = Vector2(
+			player.global_position.x - CAVE_FISHING_POS.x,
+			player.global_position.z - CAVE_FISHING_POS.z
+		).length() < 5.0
+	if in_sky:
+		near_sky_fishing = Vector2(
+			player.global_position.x - (SKY_ORIGIN.x + SKY_FISHING_POS.x),
+			player.global_position.z - (SKY_ORIGIN.z + SKY_FISHING_POS.z)
+		).length() < 5.0
 	if not in_cave and not in_dive and not in_final and not in_sky:
 		near_campfire = Vector2(
 			player.global_position.x - CAMPFIRE_POS.x,
@@ -5499,6 +5714,8 @@ func _process(delta: float) -> void:
 			open_shop("trader")
 		elif near_museum:
 			donate_to_museum()
+		elif near_home:
+			build_home()
 		elif near_villager != null:
 			talk_to_villager(near_villager)
 		elif near_wolf:
@@ -5509,7 +5726,7 @@ func _process(delta: float) -> void:
 			hud.toggle_cooking()
 		elif near_farm_plot >= 0:
 			use_farm_plot(near_farm_plot)
-		elif near_fishing:
+		elif near_fishing or near_cave_fishing or near_sky_fishing:
 			fish()
 		elif near_farm_animal != null:
 			near_farm_animal.collect()
@@ -5997,9 +6214,30 @@ func fish() -> void:
 		_log("Wait for the water to settle...")
 		return
 	fishing_cooldown = 2.0
+	var rare := ""
+	if in_cave and randf() < 0.3:
+		rare = "cave_fish"
+	elif in_sky and randf() < 0.3:
+		rare = "sky_fish"
+	elif not in_cave and not in_sky and randf() < 0.15:
+		rare = "golden_fish"
 	add_item("fish", 1)
+	record_fish("fish")
+	if rare != "":
+		add_item(rare, 1)
+		record_fish(rare)
+		_log("You caught a fish and a rare %s!" % FISH_NAMES.get(rare, rare))
+	else:
+		_log("You caught a fish!")
 	play_sound("coin")
-	_log("You caught a fish!")
+
+
+func record_fish(species: String) -> void:
+	var is_new := not fish_collection.has(species)
+	fish_collection[species] = true
+	_refresh_museum_fish()
+	if is_new:
+		_log("New fish for the museum: %s!" % FISH_NAMES.get(species, species))
 
 
 func collect_treasure(index: int) -> void:
@@ -6219,6 +6457,9 @@ func item_label(item: String) -> String:
 		"dragon_treat": return "Dragon Treat"
 		"cloudberry": return "Cloudberries"
 		"cloudberry_seed": return "Cloudberry Seeds"
+		"golden_fish": return "Golden Fish"
+		"cave_fish": return "Cave Fish"
+		"sky_fish": return "Sky Fish"
 		"wheat": return "Wheat"
 		"carrot": return "Carrot"
 		"wheat_seed": return "Wheat Seeds"
@@ -6260,6 +6501,9 @@ func item_color(item: String) -> Color:
 		"dragon_treat": return Color(0.55, 0.95, 1.0)
 		"cloudberry": return Color(0.7, 0.5, 1.0)
 		"cloudberry_seed": return Color(0.5, 0.8, 0.65)
+		"golden_fish": return Color(1.0, 0.82, 0.25)
+		"cave_fish": return Color(0.55, 0.9, 1.0)
+		"sky_fish": return Color(0.75, 0.95, 1.0)
 		"wheat": return Color(0.95, 0.82, 0.3)
 		"carrot": return Color(0.95, 0.48, 0.16)
 		"wheat_seed": return Color(0.8, 0.7, 0.3)
@@ -7255,6 +7499,8 @@ func save_game(slot: int = -1) -> void:
 		"sky_farm": sky_farm_state,
 		"treasures_found": treasures_found,
 		"museum": museum_donated,
+		"fish_collection": fish_collection,
+		"home_stage": home_stage,
 		"wolf_tamed": wolf_tamed,
 		"wolf_level": wolf.level if wolf != null else 1,
 		"wolf_stay": wolf.stay if wolf != null else false,
@@ -7314,7 +7560,7 @@ func load_game(slot: int = -1) -> bool:
 	wind_boss_defeated = bool(data.get("wind_boss_defeated", false))
 	baby_dragon_hatched = bool(data.get("baby_dragon_hatched", false))
 	dragon_egg_waiting = bool(data.get("dragon_egg_waiting", false))
-	dragon_level = clampi(int(data.get("dragon_level", 1)), 1, 4)
+	dragon_level = clampi(int(data.get("dragon_level", 1)), 1, 5)
 	torch_on = bool(data.get("torch_on", false))
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
@@ -7343,7 +7589,16 @@ func load_game(slot: int = -1) -> bool:
 		for item in MUSEUM_ITEMS:
 			if bool(saved_museum.get(item, false)):
 				museum_donated[item] = true
+	fish_collection.clear()
+	var saved_fish = data.get("fish_collection", {})
+	if saved_fish is Dictionary:
+		for species in FISH_SPECIES:
+			if bool(saved_fish.get(species, false)):
+				fish_collection[species] = true
+	home_stage = clampi(int(data.get("home_stage", 0)), 0, 3)
+	_update_home_visual()
 	_refresh_museum()
+	_refresh_museum_fish()
 	for treasure in treasures:
 		if treasures_found.has(String(treasure["id"])):
 			treasure["found"] = true
@@ -7571,8 +7826,16 @@ func current_prompt() -> String:
 		return "Press E to trade with the wandering trader"
 	if near_museum:
 		return museum_prompt()
+	if near_home:
+		if home_stage >= 3:
+			return "Your home is complete! Relax by the bed."
+		if home_stage == 0:
+			return "Press E to start building your home (20 wood)"
+		if home_stage == 1:
+			return "Press E to build the roof (10 wood + 5 hardwood)"
+		return "Press E to finish the cozy room (10 stone + 5 hardwood)"
 	if near_pet_dragon:
-		if dragon_level >= 4:
+		if dragon_level >= 5:
 			return "Your baby dragon is fully grown and very proud of you"
 		if count_item("dragon_treat") > 0:
 			return "Press E to feed your baby dragon a Dragon Treat"
@@ -7595,6 +7858,10 @@ func current_prompt() -> String:
 				crop_name, int(ceil(float(plot["timer"])))
 			]
 		return "Press E to harvest the %s" % crop_name
+	if near_cave_fishing:
+		return "Press E to fish in the cave river"
+	if near_sky_fishing:
+		return "Press E to fish in the sky pond"
 	if near_fishing:
 		return "Press E to fish"
 	if near_farm_animal != null:

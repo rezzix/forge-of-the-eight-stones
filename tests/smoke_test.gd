@@ -616,6 +616,16 @@ func _ready() -> void:
 		_check(not game.minecart_riding and not game.player.cart_riding,
 			"you can hop out of the minecart")
 
+	game.player.global_position = game.CAVE_ORIGIN + game.CAVE_FISHING_POS + Vector3(0, 1.2, 0)
+	game.player.velocity = Vector3.ZERO
+	game.fishing_cooldown = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_cave_fishing, "you can fish in the cave river")
+	var cave_fish_before: int = game.count_item("fish")
+	game.fish()
+	_check(game.count_item("fish") > cave_fish_before, "the cave river has fish")
+
 	var shares := {}
 	for biome in game.UNDERGROUND_BIOMES:
 		shares[String(biome["id"])] = int(biome["share"])
@@ -1100,6 +1110,29 @@ func _ready() -> void:
 	_check(game.count_item("fish") == fish_before - 1, "the museum keeps the donated fish")
 	_check(game.coins == museum_coins + 35, "the museum pays for a donation")
 
+	game.record_fish("golden_fish")
+	_check(game.fish_collection.has("golden_fish"), "the museum records rare fish")
+	_check(game.museum_fish_displays["golden_fish"].visible,
+		"caught rare fish appear on the museum shelf")
+
+	# --- home building -------------------------------------------------------
+	game.player.global_position = game.HOME_POS + Vector3(0, 1.2, 5)
+	game.player.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_home, "you can find your home plot")
+	for i in game.SLOT_COUNT:
+		game.slots[i] = null
+	game.add_item("wood", 40)
+	game.add_item("hardwood", 15)
+	game.add_item("stone", 20)
+	game.build_home()
+	game.build_home()
+	game.build_home()
+	_check(game.home_stage == 3, "a home can be built in three stages")
+	_check(game.home_walls[0].visible and game.home_roof[0].visible
+		and game.home_cozy[0].visible, "the finished home has walls, roof and furniture")
+
 	# --- campfire cooking ---------------------------------------------------
 	game.player.global_position = game.CAMPFIRE_POS + Vector3(0, 1.2, 2)
 	await get_tree().process_frame
@@ -1474,6 +1507,16 @@ func _ready() -> void:
 	_check(game.count_item("cloudberry") > cloudberries_before,
 		"the Sky Farm harvests cloudberries")
 
+	game.player.global_position = game.SKY_ORIGIN + game.SKY_FISHING_POS + Vector3(0, 1.2, 4)
+	game.player.velocity = Vector3.ZERO
+	game.fishing_cooldown = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(game.near_sky_fishing, "you can fish in the sky pond")
+	var sky_fish_before: int = game.count_item("fish")
+	game.fish()
+	_check(game.count_item("fish") > sky_fish_before, "the sky pond has fish")
+
 	game.player.global_position = game.SKY_ORIGIN + game.SKY_QUEST_BOARD_POS + Vector3(0, 1.2, 3)
 	game.player.velocity = Vector3.ZERO
 	await get_tree().process_frame
@@ -1537,7 +1580,7 @@ func _ready() -> void:
 		"the baby dragon cannot sink through the floor")
 
 	game.remove_item("stone", game.count_item("stone"))
-	game.add_item("dragon_treat", 4)
+	game.add_item("dragon_treat", 5)
 	game.player.global_position = game.pet_dragon.global_position + Vector3(0, 1.2, 1)
 	await get_tree().process_frame
 	_check(game.near_pet_dragon, "you can stand beside the baby dragon")
@@ -1551,7 +1594,9 @@ func _ready() -> void:
 	game.feed_dragon()
 	_check(game.dragon_level == 4, "the baby dragon can reach level four")
 	game.feed_dragon()
-	_check(game.dragon_level == 4, "the baby dragon stops at level four")
+	_check(game.dragon_level == 5, "the baby dragon can reach level five")
+	game.feed_dragon()
+	_check(game.dragon_level == 5, "the baby dragon stops at level five")
 
 	var spark_target = null
 	for enemy in get_tree().get_nodes_in_group("enemy"):
@@ -1566,7 +1611,7 @@ func _ready() -> void:
 		for i in 25:
 			await get_tree().process_frame
 		_check(float(spark_target.hp) < spark_hp_before,
-			"level four Dragon Spark zaps monsters")
+			"level five Dragon Spark zaps monsters")
 
 	game.toggle_dragon_ride()
 	_check(game.riding_dragon and game.player.mounted,
@@ -1602,11 +1647,15 @@ func _ready() -> void:
 	_check(game.load_game(), "the new DLC save loads")
 	_check(game.save_name == "Final Test", "the save name comes back after loading")
 	_check(game.baby_dragon_hatched, "the hatched baby dragon is saved")
-	_check(game.dragon_level == 4, "the baby dragon's level is saved")
+	_check(game.dragon_level == 5, "the baby dragon's level is saved")
 	_check(game.pet_dragon != null, "the baby dragon comes back after loading")
 	_check(game.wind_boss_defeated, "the Wind Temple stays beaten after loading")
 	_check(game.museum_donated.has("fish"), "museum donations are saved")
 	_check(game.museum_displays["fish"].visible, "museum displays come back")
+	_check(game.fish_collection.has("golden_fish"), "the rare fish collection is saved")
+	_check(game.museum_fish_displays["golden_fish"].visible,
+		"rare fish displays come back")
+	_check(game.home_stage == 3, "the finished home is saved")
 	game.clear_test_saves()
 
 	print("")

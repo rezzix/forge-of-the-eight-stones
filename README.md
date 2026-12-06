@@ -318,7 +318,9 @@ easier to explore.
   **sheep**. When a gold marker appears, press **E** to collect an **egg**,
   **milk** or **wool**.
 - **Fishing:** a little pond is on the other side of the Forge. Press **E** to
-  catch a **fish** (wait a moment between casts). Cook fish at the campfire.
+  catch a **fish** (wait a moment between casts). You can also fish in the
+  **cave river** and the **Sky Village pond**. Rare **Golden Fish**, **Cave
+  Fish** and **Sky Fish** fill the museum collection.
 - **Cooking:** wheat makes **bread** (+80 food), carrots make **carrot soup**
   (+65 food and +10 health).
 
@@ -405,11 +407,25 @@ Keeper**. Press **E** at the stall to buy seeds and bread, or sell eggs, milk,
 wool, wheat and carrots for coins. It also sells **coal** and a ready-made
 **torch**. It is the best way to turn your farm into pocket money.
 
-The **Museum** is a short walk away. It has a **fish tank** with four swimming
-fish and six glowing display pedestals: **fish, copper, iron, uranium, Sky
-Crystal and hardwood**. Walk inside and press **E** to donate the next missing
-treasure. Each donation pays **35 coins**; fill all six to earn **300 extra
-coins** and a golden museum trophy.
+The **Museum** is a short walk away. It has a **fish tank**, a **rare-fish
+collection shelf** and six glowing display pedestals: **fish, copper, iron,
+uranium, Sky Crystal and hardwood**. Walk inside and press **E** to donate the
+next missing treasure. Each donation pays **35 coins**; fill all six to earn
+**300 extra coins** and a golden museum trophy.
+
+Catch the **Blue Fish**, **Golden Fish**, **Cave Fish** and **Sky Fish** to fill
+the four fish displays on the museum shelf.
+
+### Your home
+
+A building plot sits near the Forge. Press **E** beside it to build your home in
+three stages:
+
+1. **20 wood** — walls and a door
+2. **10 wood + 5 hardwood** — roof and chimney
+3. **10 stone + 5 hardwood** — bed, chest and cozy rug
+
+Your finished home is saved with the game.
 
 ### Pause menu and sounds
 
@@ -572,6 +588,8 @@ Each treat raises its level:
 - **Level 2:** brighter light, faster following and it finds a few shiny coins.
 - **Level 3:** bigger wings, stronger light and the fastest flight.
 - **Level 4:** learns **Dragon Spark**, a little bolt that zaps nearby monsters.
+- **Level 5:** learns **Dragon Storm** — stronger sparks that can hit two
+  monsters at once.
 
 The dragon’s level is saved with your game. It also hovers above the ground,
 so it cannot sink through cave floors, sky islands or the final arena.
@@ -633,7 +651,7 @@ The game starts on the Plains, a few steps from the Forge.
 | **Shift** | Run (or swim faster); dive while riding your dragon |
 | **Space** | Jump; flap upward while riding your dragon |
 | **Left click** | Mine, hit, or shoot an arrow with the bow |
-| **E** | Use the Forge, chest, cave, campfire, trader, market, museum, villager, quest board, dive spot, portals or Sky Village nest; feed your wolf |
+| **E** | Use the Forge, chest, cave, campfire, trader, markets, museum, home plot, Sky Farm, villager, quest board, dive spot, portals or Sky Village nest; feed your wolf |
 | **!** (or **I**) | Open your bag |
 | **1 / 2 / 3** | Hold the sword (or bow) / pickaxe / shield |
 | **F** | Eat the best food you have |
@@ -763,7 +781,7 @@ jumping, the character facing the right way, the minimap, the split corner HUD,
 the six monster shapes, mining, crafting, infusing, selling, damage, coin drops, the boss reward, bosses
 and monsters staying inside their area, day/night, extra night monsters,
 teleporting, drawn armour, the wandering trader and his shop, the Village
-Market, the Museum and its fish tank, the forest wolf and its training,
+Market, the Museum, its fish tank and rare-fish shelf, the forest wolf and its training,
 hunting animals for meat, magic stone powers and mixing, the huge connected
 underground and its four wavy cave biomes, bumpy cave floor, the Crystal River
 and waterfalls, **abandoned mines and the three-station minecart network**,
@@ -773,16 +791,18 @@ Sky Village quests, random formations, uranium gear,
 both underground bosses, the final Guardian and its three phases (normal,
 ground spikes and summoned army), the ending, the final-arena Sky Portal,
 village life and quests,
-weather, wolf training, campfire cooking, farming, fishing, secret vaults,
+weather, wolf training, campfire cooking, farming, cave/sky fishing, secret vaults,
+home building,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
 Sky Islands DLC, the ten-times-bigger sky world, the rune-arch Sky Portal
 model and swirl shader, the Wind Temple and Wind Guardian, Sky Village, the Sky
 Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
-levels 1–4, Dragon Spark, the Sky Village shop, Sky Farm, Sky Village quests,
-the three-station minecart network, the pause menu, five named save slots, sound
-and music, and saving and loading. It prints
+levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, home
+building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
+minecart network, the pause menu, five named save slots, sound and music, and
+saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

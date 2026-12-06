@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	if level >= 4:
 		spark_timer -= delta
 		if spark_timer <= 0.0:
-			spark_timer = 3.0
+			spark_timer = 2.0 if level >= 5 else 3.0
 			_fire_spark()
 
 	bob_time += delta
@@ -86,25 +86,25 @@ func _process(delta: float) -> void:
 
 
 func set_level(value: int) -> void:
-	level = clampi(value, 1, 4)
+	level = clampi(value, 1, 5)
 
 
 func _fire_spark() -> void:
 	if game == null or game.player == null:
 		return
-	var target: Node3D = null
-	var best := 18.0
+	var candidates: Array = []
 	for enemy in game.get_tree().get_nodes_in_group("enemy"):
 		if enemy == null or not is_instance_valid(enemy):
 			continue
 		if "hp" in enemy and float(enemy.hp) <= 0.0:
 			continue
 		var distance: float = enemy.global_position.distance_to(game.player.global_position)
-		if distance < best:
-			best = distance
-			target = enemy
-	if target != null:
-		_fire_spark_at(target)
+		if distance < 18.0:
+			candidates.append({"enemy": enemy, "distance": distance})
+	candidates.sort_custom(func(a, b): return float(a["distance"]) < float(b["distance"]))
+	var max_targets := 2 if level >= 5 else 1
+	for i in mini(max_targets, candidates.size()):
+		_fire_spark_at(candidates[i]["enemy"])
 
 
 func _fire_spark_at(target: Node3D) -> void:
@@ -118,7 +118,7 @@ func _fire_spark_at(target: Node3D) -> void:
 	spark.global_position = global_position + Vector3(0, 0.9, 0)
 	spark.add_to_group("dragon_spark")
 	if "hp" in target and float(target.hp) > 0.0:
-		target.take_damage(8.0)
+		target.take_damage(14.0 if level >= 5 else 8.0)
 		if game != null:
 			game.play_sound("hit")
 	var tween := create_tween()
