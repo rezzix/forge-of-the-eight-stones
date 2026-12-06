@@ -1676,6 +1676,29 @@ func _ready() -> void:
 	_check(game.count_item("wood") > test_wood, "testing mode gives a test kit")
 	_check(game.sky_portal_open() and game.final_portal_open(),
 		"testing mode opens every portal")
+	var bosses_before: int = game.bosses.size()
+	game.testing_spawn("boss", "rock")
+	_check(game.bosses.size() == bosses_before + 1,
+		"testing mode can spawn a boss")
+	var practice_boss = game.bosses[-1]
+	_check(practice_boss.testing_practice, "spawned bosses are practice copies")
+	var temples_before: int = game.defeated_temples.size()
+	practice_boss.take_damage(99999.0)
+	_check(game.defeated_temples.size() == temples_before,
+		"practice bosses do not change story progress")
+	var monsters_before: int = get_tree().get_nodes_in_group("enemy").size()
+	game.testing_spawn("monster", "spike")
+	_check(get_tree().get_nodes_in_group("enemy").size() > monsters_before,
+		"testing mode can spawn a monster")
+	var villagers_before: int = game.villagers.size()
+	game.testing_spawn("character", "mira")
+	_check(game.villagers.size() > villagers_before,
+		"testing mode can spawn a character")
+	game.hud.open_testing_spawn()
+	_check(game.hud.testing_spawn_panel.visible, "testing spawn menu opens")
+	game.hud.close_testing_spawn()
+	_check(not game.hud.testing_spawn_panel.visible,
+		"testing spawn menu closes")
 	game.player.global_position = Vector3(60, 2, 60)
 	Input.action_press("jump")
 	await get_tree().process_frame

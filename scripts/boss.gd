@@ -32,6 +32,7 @@ const FINAL_BOSS_SCENE = preload("res://assets/models/final_boss/rune_dragon_gua
 @export var final_boss := false
 @export var sky_boss := false
 @export var wind_boss := false
+@export var testing_practice := false
 @export var body_color := Color(0.36, 0.31, 0.3)
 @export var eye_color := Color(1.0, 0.45, 0.15)
 
@@ -422,6 +423,10 @@ func _bounce() -> void:
 func die() -> void:
 	game.add_coins(coin_reward)
 	game.play_sound("roar")
+	if testing_practice:
+		game._log("Practice boss defeated: %s." % boss_name)
+		queue_free()
+		return
 	if final_boss:
 		game.on_final_boss_defeated()
 	elif sky_boss:

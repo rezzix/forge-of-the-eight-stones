@@ -524,6 +524,7 @@ func _setup_input() -> void:
 		"torch": KEY_R,
 		"ride": KEY_Y,
 		"testing_teleport": KEY_F9,
+		"testing_spawn": KEY_F10,
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -5803,6 +5804,12 @@ func _process(delta: float) -> void:
 		elif not hud.menu_open():
 			hud.open_testing_teleport()
 
+	if Input.is_action_just_pressed("testing_spawn") and testing_mode and hud != null:
+		if hud.testing_spawn_panel.visible:
+			hud.close_testing_spawn()
+		elif not hud.menu_open():
+			hud.open_testing_spawn()
+
 	if baby_dragon_hatched and dragon_level >= 2:
 		dragon_coin_timer -= delta
 		if dragon_coin_timer <= 0.0:
@@ -6059,6 +6066,183 @@ func give_test_kit() -> void:
 	add_item("cloudberry_seed", 2)
 	play_sound("coin")
 	_log("Testing kit added: wood, stone, copper, iron, coal, hardwood, sky crystal, treats and seeds.")
+
+
+func _testing_spawn_position() -> Vector3:
+	var forward: Vector3 = -player.visuals.global_basis.z
+	forward.y = 0.0
+	if forward.length() < 0.1:
+		forward = Vector3.FORWARD
+	forward = forward.normalized()
+	return player.global_position + forward * 4.0 + Vector3(0, 1.0, 0)
+
+
+func testing_spawn(category: String, kind: String) -> void:
+	if not testing_mode:
+		_log("Turn on Testing Mode first.")
+		return
+	if player == null:
+		return
+	var spawn := _testing_spawn_position()
+	match category:
+		"boss":
+			_testing_spawn_boss(kind, spawn)
+		"monster":
+			_testing_spawn_monster(kind, spawn)
+		"character":
+			_testing_spawn_character(kind, spawn)
+		_:
+			return
+
+
+func _testing_spawn_boss(kind: String, spawn: Vector3) -> void:
+	var boss = BOSS_SCENE.instantiate()
+	boss.game = self
+	boss.testing_practice = true
+	boss.home = spawn
+	boss.arena_radius = 28.0
+	boss.position = spawn + Vector3(0, 0.5, 0)
+	match kind:
+		"final":
+			boss.boss_name = "PRACTICE: RUNE DRAGON GUARDIAN"
+			boss.max_hp = 700.0
+			boss.move_speed = 6.8
+			boss.touch_damage = 24.0
+			boss.coin_reward = 300
+			boss.ability = "final"
+			boss.body_color = Color(0.28, 0.24, 0.3)
+			boss.eye_color = Color(1.0, 0.85, 0.4)
+			boss.final_boss = true
+			boss.biome_id = "final"
+			boss.scale = Vector3.ONE * 1.6
+		"sky":
+			boss.boss_name = "PRACTICE: SKY DRAGON"
+			boss.max_hp = 520.0
+			boss.move_speed = 7.2
+			boss.touch_damage = 22.0
+			boss.coin_reward = 260
+			boss.ability = "final"
+			boss.body_color = Color(0.35, 0.55, 0.72)
+			boss.eye_color = Color(0.6, 1.0, 1.0)
+			boss.sky_boss = true
+			boss.biome_id = "sky"
+			boss.scale = Vector3.ONE * 2.2
+		"wind":
+			boss.boss_name = "PRACTICE: WIND GUARDIAN"
+			boss.max_hp = 420.0
+			boss.move_speed = 8.0
+			boss.touch_damage = 20.0
+			boss.coin_reward = 180
+			boss.ability = "shock"
+			boss.body_color = Color(0.35, 0.65, 0.68)
+			boss.eye_color = Color(0.75, 1.0, 0.9)
+			boss.wind_boss = true
+			boss.biome_id = "wind"
+			boss.scale = Vector3.ONE * 1.4
+		"thunder":
+			_configure_testing_temple_boss(boss, WorldData.THUNDER, "thunder")
+		"uranium":
+			_configure_testing_temple_boss(boss, WorldData.URANIUM, "uranium")
+		_:
+			for biome in WorldData.BIOMES:
+				if String(biome["id"]) == kind:
+					_configure_testing_temple_boss(boss, biome, kind)
+					break
+	add_child(boss)
+	bosses.append(boss)
+	_log("Spawned practice boss: %s." % boss.boss_name)
+
+
+func _configure_testing_temple_boss(boss, data: Dictionary, biome_id: String) -> void:
+	var info: Dictionary = data["boss"]
+	boss.boss_name = "PRACTICE: " + String(info["name"])
+	boss.max_hp = float(info["hp"])
+	boss.move_speed = float(info["speed"])
+	boss.touch_damage = float(info["damage"])
+	boss.coin_reward = int(info["coins"])
+	boss.ability = String(info["ability"])
+	boss.body_color = info["color"]
+	boss.eye_color = info["eye"]
+	boss.biome_id = biome_id
+	boss.stone_key = String(data["stone"])
+	boss.stone_name = String(data["stone_name"])
+	boss.scale = Vector3.ONE * float(info["scale"])
+
+
+func _testing_spawn_monster(form: String, spawn: Vector3) -> void:
+	var monster = ENEMY_SCENE.instantiate()
+	monster.game = self
+	monster.form = form
+	monster.max_hp = 45.0 if form == "rock" else 55.0
+	monster.coin_reward = 18
+	match form:
+		"spike": monster.body_color = Color(0.44, 0.25, 0.36)
+		"crystal": monster.body_color = Color(0.45, 0.68, 0.85)
+		"mushroom":
+			monster.body_color = Color(0.38, 0.62, 0.3)
+			monster.poison_touch = true
+		_: monster.body_color = Color(0.35, 0.3, 0.34)
+	monster.home_center = Vector2(spawn.x, spawn.z)
+	monster.home_size = Vector2(18.0, 18.0)
+	monster.has_home = true
+	add_child(monster)
+	monster.global_position = spawn
+	_log("Spawned monster: %s." % form)
+
+
+func _testing_spawn_character(kind: String, spawn: Vector3) -> void:
+	match kind:
+		"chicken", "cow", "sheep":
+			var animal = FARM_ANIMAL_SCRIPT.new()
+			animal.game = self
+			animal.kind = kind
+			animal.position = spawn
+			add_child(animal)
+			farm_animals.append(animal)
+			_log("Spawned farm animal: %s." % kind)
+		"deer", "fox":
+			var wild = ANIMAL_SCRIPT.new()
+			wild.game = self
+			wild.animal_kind = kind
+			wild.position = spawn
+			add_child(wild)
+			_log("Spawned wild animal: %s." % kind)
+		"wolf":
+			var new_wolf = WOLF_SCRIPT.new()
+			new_wolf.game = self
+			new_wolf.position = spawn
+			add_child(new_wolf)
+			_log("Spawned a wild wolf.")
+		"baby_dragon":
+			var baby = PET_DRAGON_SCRIPT.new()
+			baby.game = self
+			baby.position = spawn
+			add_child(baby)
+			if baby.has_method("set_level"):
+				baby.set_level(5)
+			_log("Spawned a baby dragon.")
+		_:
+			var names := {
+				"mira": "Mira the Baker", "tomas": "Tomas the Smith",
+				"lina": "Lina the Scout", "elder": "Elder Sol",
+				"nia": "Nia the Cloud Keeper", "pip": "Pip the Sky Baker",
+				"lumi": "Lumi the Sky Trader", "trader": "Wandering Trader",
+			}
+			var colors := {
+				"mira": Color(0.78, 0.55, 0.38), "tomas": Color(0.48, 0.42, 0.36),
+				"lina": Color(0.32, 0.52, 0.34), "elder": Color(0.55, 0.45, 0.75),
+				"nia": Color(0.4, 0.65, 0.85), "pip": Color(0.9, 0.7, 0.45),
+				"lumi": Color(0.45, 0.8, 0.85), "trader": Color(0.36, 0.45, 0.28),
+			}
+			var villager = VILLAGER_SCRIPT.new()
+			villager.game = self
+			villager.villager_name = names.get(kind, "Testing Character")
+			villager.body_color = colors.get(kind, Color(0.7, 0.6, 0.8))
+			villager.lines = ["Spawned by Testing Mode!", "Hello there, tester!"]
+			villager.position = spawn
+			add_child(villager)
+			villagers.append(villager)
+			_log("Spawned character: %s." % villager.villager_name)
 
 
 func toggle_torch() -> void:

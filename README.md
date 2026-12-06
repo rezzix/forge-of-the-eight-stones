@@ -442,6 +442,9 @@ Open **Escape** and press **TESTING MODE: ON** for a sandbox mode:
 - **Teleport** with **F9** or the **TESTING TELEPORT** button. Jump straight
   to the Forge, home, market, museum, cave, mines, Sky Village, Sky Farm, Sky
   Temple, Wind Temple or final arena.
+- **Spawn** with **F10** or the **TESTING SPAWN** button. Spawn any boss,
+  monster or friendly character in front of you. Practice bosses drop coins
+  but do not change story progress.
 - **Every portal is open** — Final Trial, Sky Portal, cave and dive portals
   work without their normal requirements.
 
@@ -680,6 +683,7 @@ The game starts on the Plains, a few steps from the Forge.
 | **R** | Light or put away your torch |
 | **Y** | Ride or hop off your baby dragon |
 | **F9** | Open the Testing Teleport menu (Testing Mode only) |
+| **F10** | Open the Testing Spawn menu (Testing Mode only) |
 | **H** | Drink a healing potion |
 | **G** | Drink a speed potion |
 | **K** | Tell your wolf to stay / follow |
@@ -824,8 +828,8 @@ Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
 levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, home
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
-minecart network, Testing Mode with flight, teleports and open portals, the
-pause menu, five named save slots, sound and music, and saving and loading. It prints
+minecart network, Testing Mode with flight, teleports, creature spawning and open
+portals, the pause menu, five named save slots, sound and music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---
