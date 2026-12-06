@@ -420,6 +420,7 @@ var weapon_color := Color(0.85, 0.88, 0.96)
 var game_ready := false
 var current_save_slot := 1
 var save_name := "Adventure 1"
+var testing_mode := false
 var recipes: Array = []
 var near_forge := false
 var near_cave_entrance := false
@@ -5853,6 +5854,13 @@ func _process(delta: float) -> void:
 			dot_accum -= 1.0
 			damage_player(dot_dps, false)
 
+	if testing_mode:
+		health = MAX_HEALTH
+		hunger = MAX_HUNGER
+		coins = maxi(coins, 9999)
+		dot_time = 0.0
+		dot_accum = 0.0
+
 	_keep_player_on_island()
 
 
@@ -5911,6 +5919,32 @@ func shoot_arrow(origin: Vector3, direction: Vector3, damage: float) -> void:
 	add_child(arrow)
 	arrow.global_position = origin
 	arrow.look_at(origin + direction.normalized() * 2.0, Vector3.UP)
+
+
+func toggle_testing_mode() -> void:
+	testing_mode = not testing_mode
+	if testing_mode:
+		health = MAX_HEALTH
+		hunger = MAX_HUNGER
+		coins = maxi(coins, 9999)
+		dot_time = 0.0
+		_log("TESTING MODE ON — invincible, full food and infinite coins.")
+	else:
+		_log("Testing mode off.")
+	if hud != null:
+		hud.refresh_testing_ui()
+
+
+func give_test_kit() -> void:
+	if not testing_mode:
+		_log("Turn on Testing Mode first.")
+		return
+	for item in ["wood", "stone", "copper", "iron", "coal", "hardwood", "sky_crystal"]:
+		add_item(item, 15)
+	add_item("dragon_treat", 2)
+	add_item("cloudberry_seed", 2)
+	play_sound("coin")
+	_log("Testing kit added: wood, stone, copper, iron, coal, hardwood, sky crystal, treats and seeds.")
 
 
 func toggle_torch() -> void:
@@ -6335,6 +6369,8 @@ func drink_speed_potion() -> void:
 
 
 func damage_player(amount: float, flash := true) -> void:
+	if testing_mode:
+		return
 	if health <= 0.0:
 		return
 	# The Forge is a safe zone: nothing can hurt you inside the ring.
@@ -7474,6 +7510,7 @@ func save_game(slot: int = -1) -> void:
 	var data := {
 		"version": 1,
 		"save_name": save_name,
+		"testing_mode": testing_mode,
 		"coins": coins,
 		"health": health,
 		"hunger": hunger,
@@ -7545,6 +7582,7 @@ func load_game(slot: int = -1) -> bool:
 	var data: Dictionary = parsed
 
 	save_name = String(data.get("save_name", "Adventure %d" % current_save_slot))
+	testing_mode = bool(data.get("testing_mode", false))
 	coins = int(data.get("coins", START_COINS))
 	health = clampf(float(data.get("health", MAX_HEALTH)), 1.0, MAX_HEALTH)
 	hunger = clampf(float(data.get("hunger", MAX_HUNGER)), 0.0, MAX_HUNGER)
@@ -7683,6 +7721,8 @@ func load_game(slot: int = -1) -> bool:
 	if player != null:
 		player.set_torch(torch_on)
 	_refresh_sky_village_state()
+	if hud != null:
+		hud.refresh_testing_ui()
 	_save_profile()
 	return true
 

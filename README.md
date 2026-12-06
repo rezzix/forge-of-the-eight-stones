@@ -427,6 +427,19 @@ three stages:
 
 Your finished home is saved with the game.
 
+### Testing Mode
+
+Open **Escape** and press **TESTING MODE: ON** for a sandbox mode:
+
+- **Invincible** — monsters, acid and spikes cannot hurt you.
+- **Full food** always.
+- **9,999 coins** that refill as you spend them.
+- A **TESTING MODE · GOD MODE** badge in the HUD.
+- A **GIVE TESTING KIT** button with wood, stone, copper, iron, coal,
+  hardwood, Sky Crystals, Dragon Treats and Cloudberry Seeds.
+
+Testing Mode is saved with your game. Press the button again to turn it off.
+
 ### Pause menu and sounds
 
 Press **Escape** to pause. The pause menu has **Resume**, **Save Game**,
@@ -801,8 +814,8 @@ Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
 levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, home
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
-minecart network, the pause menu, five named save slots, sound and music, and
-saving and loading. It prints
+minecart network, Testing Mode, the pause menu, five named save slots, sound and
+music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

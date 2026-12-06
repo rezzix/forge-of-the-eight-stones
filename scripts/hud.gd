@@ -21,6 +21,7 @@ var hunger_bar: ProgressBar
 var food_label: Label
 var breath_bar: ProgressBar
 var breath_label: Label
+var testing_label: Label
 var consumables_label: Label
 var time_label: Label
 var coins_label: Label
@@ -70,6 +71,8 @@ var pause_panel: PanelContainer
 var pause_save_button: Button
 var save_slots_button: Button
 var new_save_button: Button
+var testing_button: Button
+var testing_kit_button: Button
 var save_slots_panel: PanelContainer
 var save_slots_title: Label
 var save_slots_hint: Label
@@ -228,6 +231,9 @@ func _build_stats() -> void:
 	var vitals := _panel_box(vitals_panel)
 	time_label = _label("Day 1  ·  08:00", 13, Color(0.75, 0.8, 0.92))
 	vitals.add_child(time_label)
+	testing_label = _label("TESTING MODE · GOD MODE", 12, Color(1.0, 0.85, 0.3))
+	testing_label.visible = false
+	vitals.add_child(testing_label)
 	health_bar = _make_bar(Color(0.86, 0.22, 0.26), 18)
 	vitals.add_child(health_bar)
 	hunger_bar = _make_bar(Color(0.85, 0.6, 0.2), 12)
@@ -1263,6 +1269,21 @@ func _build_pause() -> void:
 	new_save_button.pressed.connect(_new_save_pressed)
 	box.add_child(new_save_button)
 
+	testing_button = Button.new()
+	testing_button.text = "TESTING MODE: OFF"
+	testing_button.custom_minimum_size = Vector2(0, 38)
+	testing_button.focus_mode = Control.FOCUS_NONE
+	testing_button.pressed.connect(func() -> void: game.toggle_testing_mode())
+	box.add_child(testing_button)
+
+	testing_kit_button = Button.new()
+	testing_kit_button.text = "GIVE TESTING KIT"
+	testing_kit_button.custom_minimum_size = Vector2(0, 38)
+	testing_kit_button.focus_mode = Control.FOCUS_NONE
+	testing_kit_button.pressed.connect(func() -> void: game.give_test_kit())
+	testing_kit_button.visible = false
+	box.add_child(testing_kit_button)
+
 	var logout := Button.new()
 	logout.text = "LOG OUT (saves first)"
 	logout.custom_minimum_size = Vector2(0, 38)
@@ -1511,11 +1532,23 @@ func _slot_delete(slot: int) -> void:
 	refresh_save_slots()
 
 
+func refresh_testing_ui() -> void:
+	if game == null:
+		return
+	if testing_label != null:
+		testing_label.visible = game.testing_mode
+	if testing_button != null:
+		testing_button.text = "TESTING MODE: ON" if game.testing_mode else "TESTING MODE: OFF"
+	if testing_kit_button != null:
+		testing_kit_button.visible = game.testing_mode
+
+
 func open_pause() -> void:
 	if pause_panel == null or pause_panel.visible or menu_open():
 		return
 	pause_panel.visible = true
 	get_tree().paused = true
+	refresh_testing_ui()
 	_update_dim()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

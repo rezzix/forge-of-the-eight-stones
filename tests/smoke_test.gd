@@ -1656,6 +1656,22 @@ func _ready() -> void:
 	_check(game.museum_fish_displays["golden_fish"].visible,
 		"rare fish displays come back")
 	_check(game.home_stage == 3, "the finished home is saved")
+
+	# --- testing mode --------------------------------------------------------
+	game.player.global_position = Vector3(60, 2, 60)
+	game.toggle_testing_mode()
+	_check(game.testing_mode, "testing mode can be turned on")
+	_check(game.coins >= 9999 and game.health == game.MAX_HEALTH,
+		"testing mode gives money and full health")
+	_check(game.hud.testing_label.visible, "testing mode shows a HUD badge")
+	game.damage_player(50.0)
+	_check(game.health == game.MAX_HEALTH, "testing mode makes you invincible")
+	var test_wood: int = game.count_item("wood")
+	game.give_test_kit()
+	_check(game.count_item("wood") > test_wood, "testing mode gives a test kit")
+	game.toggle_testing_mode()
+	_check(not game.testing_mode and not game.hud.testing_label.visible,
+		"testing mode can be turned off")
 	game.clear_test_saves()
 
 	print("")
