@@ -145,13 +145,15 @@ func _build_golem_model(scene: PackedScene) -> void:
 	# The golem models face +Z; the boss logic faces -Z.
 	golem.rotation.y = PI
 	visual.add_child(golem)
-	_fix_model_meshes(golem)
+	_fix_model_meshes(golem, true)
 
 
 ## The exported golems have no vertex normals, which makes Godot draw only
 ## their shadows. Rebuild each mesh with generated normals and show both sides.
-func _fix_model_meshes(root: Node3D) -> void:
+func _fix_model_meshes(root: Node3D, flat_shading: bool = false) -> void:
 	for mesh_node in root.find_children("*", "MeshInstance3D", true, false):
+		mesh_node.visible = true
+		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var source: Mesh = mesh_node.mesh
 		if source == null:
 			continue
@@ -194,6 +196,12 @@ func _fix_model_meshes(root: Node3D) -> void:
 			if original_mat is StandardMaterial3D:
 				var fixed_mat: StandardMaterial3D = original_mat.duplicate()
 				fixed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				if flat_shading:
+					fixed_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					fixed_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					var flat_color := fixed_mat.albedo_color
+					flat_color.a = 1.0
+					fixed_mat.albedo_color = flat_color
 				rebuilt.surface_set_material(surface_index, fixed_mat)
 			elif original_mat != null:
 				rebuilt.surface_set_material(surface_index, original_mat)
