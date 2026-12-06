@@ -1669,6 +1669,47 @@ func _ready() -> void:
 	var test_wood: int = game.count_item("wood")
 	game.give_test_kit()
 	_check(game.count_item("wood") > test_wood, "testing mode gives a test kit")
+	_check(game.sky_portal_open() and game.final_portal_open(),
+		"testing mode opens every portal")
+	game.player.global_position = Vector3(60, 2, 60)
+	Input.action_press("jump")
+	await get_tree().process_frame
+	Input.action_release("jump")
+	await get_tree().process_frame
+	Input.action_press("jump")
+	await get_tree().process_frame
+	Input.action_release("jump")
+	await get_tree().process_frame
+	_check(game.testing_flying, "double-tapping Space starts test flight")
+	game.toggle_testing_flight()
+	game.testing_teleport("cave")
+	_check(game.in_cave, "testing teleport reaches the cave")
+	game.testing_teleport("sky_village")
+	_check(game.in_sky, "testing teleport reaches Sky Village")
+	game.testing_teleport("final")
+	_check(game.in_final, "testing teleport reaches the final arena")
+	game.testing_teleport("forge")
+	_check(not game.in_cave and not game.in_sky and not game.in_final,
+		"testing teleport reaches the Forge")
+	game.player.global_position = Vector3(60, 2, 60)
+	game.toggle_testing_flight()
+	_check(game.testing_flying and game.player.testing_flying,
+		"double-tap test flight can start")
+	var flight_y: float = game.player.global_position.y
+	Input.action_press("jump")
+	for i in 15:
+		await get_tree().physics_frame
+	Input.action_release("jump")
+	_check(game.player.global_position.y > flight_y + 0.2,
+		"test flight can rise")
+	game.toggle_testing_flight()
+	_check(not game.testing_flying and not game.player.testing_flying,
+		"test flight can land")
+	game.hud.open_testing_teleport()
+	_check(game.hud.testing_teleport_panel.visible, "testing teleport menu opens")
+	game.hud.close_testing_teleport()
+	_check(not game.hud.testing_teleport_panel.visible,
+		"testing teleport menu closes")
 	game.toggle_testing_mode()
 	_check(not game.testing_mode and not game.hud.testing_label.visible,
 		"testing mode can be turned off")

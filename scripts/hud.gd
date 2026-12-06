@@ -73,6 +73,8 @@ var save_slots_button: Button
 var new_save_button: Button
 var testing_button: Button
 var testing_kit_button: Button
+var testing_teleport_button: Button
+var testing_teleport_panel: PanelContainer
 var save_slots_panel: PanelContainer
 var save_slots_title: Label
 var save_slots_hint: Label
@@ -111,6 +113,7 @@ func _ready() -> void:
 	_build_cooking()
 	_build_pause()
 	_build_save_slots()
+	_build_testing_teleport()
 	_build_ending()
 	_build_chest()
 	_build_flash()
@@ -1284,6 +1287,14 @@ func _build_pause() -> void:
 	testing_kit_button.visible = false
 	box.add_child(testing_kit_button)
 
+	testing_teleport_button = Button.new()
+	testing_teleport_button.text = "TESTING TELEPORT (F9)"
+	testing_teleport_button.custom_minimum_size = Vector2(0, 38)
+	testing_teleport_button.focus_mode = Control.FOCUS_NONE
+	testing_teleport_button.pressed.connect(open_testing_teleport)
+	testing_teleport_button.visible = false
+	box.add_child(testing_teleport_button)
+
 	var logout := Button.new()
 	logout.text = "LOG OUT (saves first)"
 	logout.custom_minimum_size = Vector2(0, 38)
@@ -1532,6 +1543,89 @@ func _slot_delete(slot: int) -> void:
 	refresh_save_slots()
 
 
+func _build_testing_teleport() -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	testing_teleport_panel = PanelContainer.new()
+	testing_teleport_panel.visible = false
+	testing_teleport_panel.custom_minimum_size = Vector2(620, 0)
+	testing_teleport_panel.add_theme_stylebox_override("panel", _panel_style())
+	center.add_child(testing_teleport_panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	testing_teleport_panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	margin.add_child(box)
+	box.add_child(_label("TESTING TELEPORT", 24, Color(1.0, 0.82, 0.42)))
+	box.add_child(_label("Jump straight to any important place.", 13, Color(0.78, 0.83, 0.92)))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	box.add_child(grid)
+	var destinations := [
+		["forge", "Forge"], ["home", "Your Home"],
+		["market", "Village Market"], ["museum", "Museum"],
+		["cave", "Cave Entrance"], ["mines", "Abandoned Mine"],
+		["sky_village", "Sky Village"], ["sky_farm", "Sky Farm"],
+		["sky_temple", "Sky Temple"], ["wind_temple", "Wind Temple"],
+		["final", "Final Arena"],
+	]
+	for entry in destinations:
+		var target_id := String(entry[0])
+		var button := Button.new()
+		button.text = String(entry[1])
+		button.custom_minimum_size = Vector2(270, 34)
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void: _testing_teleport_to(target_id))
+		grid.add_child(button)
+	var close_button := Button.new()
+	close_button.text = "CLOSE"
+	close_button.custom_minimum_size = Vector2(0, 36)
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.pressed.connect(close_testing_teleport)
+	box.add_child(close_button)
+
+
+func open_testing_teleport() -> void:
+	if game == null or not game.testing_mode:
+		return
+	if pause_panel != null:
+		pause_panel.visible = false
+	close_menus()
+	testing_teleport_panel.visible = true
+	get_tree().paused = true
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func close_testing_teleport() -> void:
+	if testing_teleport_panel == null:
+		return
+	testing_teleport_panel.visible = false
+	get_tree().paused = false
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _testing_teleport_to(destination: String) -> void:
+	if game == null:
+		return
+	testing_teleport_panel.visible = false
+	if pause_panel != null:
+		pause_panel.visible = false
+	game.testing_teleport(destination)
+	get_tree().paused = false
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
 func refresh_testing_ui() -> void:
 	if game == null:
 		return
@@ -1541,6 +1635,8 @@ func refresh_testing_ui() -> void:
 		testing_button.text = "TESTING MODE: ON" if game.testing_mode else "TESTING MODE: OFF"
 	if testing_kit_button != null:
 		testing_kit_button.visible = game.testing_mode
+	if testing_teleport_button != null:
+		testing_teleport_button.visible = game.testing_mode
 
 
 func open_pause() -> void:
@@ -1581,7 +1677,10 @@ func _new_save_pressed() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if save_slots_panel != null and save_slots_panel.visible:
+		if testing_teleport_panel != null and testing_teleport_panel.visible:
+			close_testing_teleport()
+			get_viewport().set_input_as_handled()
+		elif save_slots_panel != null and save_slots_panel.visible:
 			close_save_slots()
 			get_viewport().set_input_as_handled()
 		elif pause_panel != null and pause_panel.visible:
@@ -1781,6 +1880,8 @@ func close_menus() -> void:
 		cooking_panel.visible = false
 	if save_slots_panel != null:
 		save_slots_panel.visible = false
+	if testing_teleport_panel != null:
+		testing_teleport_panel.visible = false
 	open_chest = -1
 
 
@@ -1792,6 +1893,7 @@ func menu_open() -> bool:
 		or (cooking_panel != null and cooking_panel.visible) \
 		or (pause_panel != null and pause_panel.visible) \
 		or (save_slots_panel != null and save_slots_panel.visible) \
+		or (testing_teleport_panel != null and testing_teleport_panel.visible) \
 		or (ending_panel != null and ending_panel.visible)
 
 

@@ -40,6 +40,7 @@ var torch_light: OmniLight3D
 var torch_on := false
 var mounted := false
 var cart_riding := false
+var testing_flying := false
 
 # 0 = sword in the right hand, 1 = pickaxe in the left, 2 = shield in the left.
 var active_hand := 0
@@ -142,6 +143,9 @@ func _kick() -> void:
 
 # ------------------------------------------------------------------ MOVING --
 func _move(delta: float) -> void:
+	if testing_flying:
+		_move_testing_flight(delta)
+		return
 	if cart_riding:
 		velocity = Vector3.ZERO
 		return
@@ -206,6 +210,34 @@ func _move_mounted(delta: float) -> void:
 		lift = -7.0
 	velocity.y = move_toward(velocity.y, lift, 30.0 * delta)
 	move_and_slide()
+
+
+func _move_testing_flight(delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := camera_pivot.global_basis * Vector3(input.x, 0.0, input.y)
+	direction.y = 0.0
+	var speed := run_speed * 1.35
+	if direction.length() > 0.1:
+		direction = direction.normalized()
+		velocity.x = move_toward(velocity.x, direction.x * speed, 40.0 * delta)
+		velocity.z = move_toward(velocity.z, direction.z * speed, 40.0 * delta)
+		_turn_towards(direction, delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
+	var lift := 0.0
+	if Input.is_action_pressed("jump"):
+		lift = 8.0
+	elif Input.is_action_pressed("sprint"):
+		lift = -8.0
+	velocity.y = move_toward(velocity.y, lift, 35.0 * delta)
+	move_and_slide()
+
+
+func set_testing_flying(value: bool) -> void:
+	testing_flying = value
+	if testing_flying:
+		velocity = Vector3.ZERO
 
 
 func set_mounted(value: bool) -> void:

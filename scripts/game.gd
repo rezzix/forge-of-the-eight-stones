@@ -421,6 +421,8 @@ var game_ready := false
 var current_save_slot := 1
 var save_name := "Adventure 1"
 var testing_mode := false
+var testing_flying := false
+var last_jump_tap := -1.0
 var recipes: Array = []
 var near_forge := false
 var near_cave_entrance := false
@@ -521,6 +523,7 @@ func _setup_input() -> void:
 		"kick": KEY_V,
 		"torch": KEY_R,
 		"ride": KEY_Y,
+		"testing_teleport": KEY_F9,
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -3710,7 +3713,7 @@ func _build_poison_depths() -> void:
 
 
 func sky_portal_open() -> bool:
-	return final_boss_defeated
+	return final_boss_defeated or testing_mode
 
 
 func enter_sky(from_final: bool = false) -> void:
@@ -3900,7 +3903,9 @@ func _refresh_sky_village_state() -> void:
 
 func final_portal_open() -> bool:
 	# The final trial unlocks by beating all eight temple bosses. You do NOT
-	# have to infuse the magic stones first.
+	# have to infuse the magic stones first. Testing Mode unlocks every portal.
+	if testing_mode:
+		return true
 	return not final_boss_defeated and temples_beaten() >= WorldData.TEMPLE_COUNT
 
 
@@ -5781,6 +5786,23 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("ride") and (hud == null or not hud.menu_open()):
 		toggle_dragon_ride()
 
+	if testing_mode and (hud == null or not hud.menu_open()):
+		if Input.is_action_just_pressed("jump"):
+			var now := Time.get_ticks_msec() * 0.001
+			if last_jump_tap >= 0.0 and now - last_jump_tap < 0.32:
+				toggle_testing_flight()
+				last_jump_tap = -1.0
+			else:
+				last_jump_tap = now
+	else:
+		last_jump_tap = -1.0
+
+	if Input.is_action_just_pressed("testing_teleport") and testing_mode and hud != null:
+		if hud.testing_teleport_panel.visible:
+			hud.close_testing_teleport()
+		elif not hud.menu_open():
+			hud.open_testing_teleport()
+
 	if baby_dragon_hatched and dragon_level >= 2:
 		dragon_coin_timer -= delta
 		if dragon_coin_timer <= 0.0:
@@ -5930,9 +5952,101 @@ func toggle_testing_mode() -> void:
 		dot_time = 0.0
 		_log("TESTING MODE ON — invincible, full food and infinite coins.")
 	else:
+		if testing_flying:
+			testing_flying = false
+			if player != null:
+				player.set_testing_flying(false)
 		_log("Testing mode off.")
 	if hud != null:
 		hud.refresh_testing_ui()
+
+
+func toggle_testing_flight() -> void:
+	if not testing_mode:
+		_log("Turn on Testing Mode first.")
+		return
+	if riding_dragon or minecart_riding:
+		_log("Hop off first, then double-tap Space to fly.")
+		return
+	testing_flying = not testing_flying
+	if player != null:
+		player.set_testing_flying(testing_flying)
+	if testing_flying:
+		_log("Test flight ON — Space rises, Shift descends, double-tap Space to land.")
+	else:
+		_log("Test flight OFF.")
+
+
+func testing_teleport(destination: String) -> void:
+	if not testing_mode:
+		_log("Turn on Testing Mode first.")
+		return
+	if testing_flying:
+		testing_flying = false
+		if player != null:
+			player.set_testing_flying(false)
+	if minecart_riding:
+		dismount_minecart()
+	if riding_dragon:
+		dismount_dragon()
+	if hud != null:
+		hud.close_menus()
+	player.velocity = Vector3.ZERO
+	match destination:
+		"forge":
+			player.global_position = FORGE_POS + Vector3(0, 1.4, 7.0)
+			in_cave = false
+			in_sky = false
+			in_final = false
+			in_dive = false
+		"home":
+			player.global_position = HOME_POS + Vector3(0, 1.2, 6.0)
+			in_cave = false
+			in_sky = false
+			in_final = false
+			in_dive = false
+		"market":
+			player.global_position = MARKET_POS + Vector3(0, 1.2, 4.0)
+			in_cave = false
+			in_sky = false
+			in_final = false
+			in_dive = false
+		"museum":
+			player.global_position = MUSEUM_POS + Vector3(0, 1.2, 6.0)
+			in_cave = false
+			in_sky = false
+			in_final = false
+			in_dive = false
+		"cave":
+			player.global_position = CAVE_ORIGIN + CAVE_ARRIVAL
+			in_cave = true
+			in_sky = false
+			in_final = false
+			in_dive = false
+		"mines":
+			player.global_position = CAVE_ORIGIN + Vector3(
+				500.0, _cave_floor_height(500.0, 500.0) + 1.2, 500.0)
+			in_cave = true
+			in_sky = false
+			in_final = false
+			in_dive = false
+		"sky_village":
+			enter_sky()
+			player.global_position = SKY_ORIGIN + SKY_VILLAGE_CENTER + Vector3(0, 1.2, 6.0)
+		"sky_farm":
+			enter_sky()
+			player.global_position = SKY_ORIGIN + SKY_FARM_PLOTS[0] + Vector3(0, 1.2, 4.0)
+		"sky_temple":
+			enter_sky()
+			player.global_position = SKY_ORIGIN + SKY_DRAGON_POS + Vector3(0, 1.2, 22.0)
+		"wind_temple":
+			enter_sky()
+			player.global_position = SKY_ORIGIN + SKY_WIND_POS + Vector3(0, 1.2, 22.0)
+		"final":
+			enter_final()
+			player.global_position = FINAL_ARENA_ORIGIN + FINAL_ARRIVAL
+	player.velocity = Vector3.ZERO
+	_log("Testing teleport: %s." % destination.capitalize())
 
 
 func give_test_kit() -> void:
@@ -5962,6 +6076,9 @@ func toggle_torch() -> void:
 
 
 func toggle_dragon_ride() -> void:
+	if testing_flying:
+		_log("Stop test flight first (double-tap Space).")
+		return
 	if minecart_riding:
 		_log("Hop off the minecart first.")
 		return
@@ -5997,6 +6114,9 @@ func dismount_dragon() -> void:
 
 func toggle_minecart_ride() -> void:
 	if minecart == null or not is_instance_valid(minecart):
+		return
+	if testing_flying:
+		_log("Stop test flight first (double-tap Space).")
 		return
 	if minecart_riding:
 		dismount_minecart()
@@ -7841,6 +7961,8 @@ func current_goal() -> String:
 func current_prompt() -> String:
 	if hud != null and hud.menu_open():
 		return "Click what you need, or press E to close"
+	if testing_flying:
+		return "TEST FLIGHT  ·  Space up · Shift down · double-tap Space to land"
 	if minecart_riding:
 		return "MINECART RIDE  ·  E to hop off"
 	if riding_dragon:

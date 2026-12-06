@@ -437,14 +437,20 @@ Open **Escape** and press **TESTING MODE: ON** for a sandbox mode:
 - A **TESTING MODE · GOD MODE** badge in the HUD.
 - A **GIVE TESTING KIT** button with wood, stone, copper, iron, coal,
   hardwood, Sky Crystals, Dragon Treats and Cloudberry Seeds.
+- **Fly** by double-tapping **Space**. While flying, **Space** rises,
+  **Shift** descends and **WASD** steers. Double-tap **Space** to land.
+- **Teleport** with **F9** or the **TESTING TELEPORT** button. Jump straight
+  to the Forge, home, market, museum, cave, mines, Sky Village, Sky Farm, Sky
+  Temple, Wind Temple or final arena.
+- **Every portal is open** — Final Trial, Sky Portal, cave and dive portals
+  work without their normal requirements.
 
 Testing Mode is saved with your game. Press the button again to turn it off.
 
 ### Pause menu and sounds
 
 Press **Escape** to pause. The pause menu has **Resume**, **Save Game**,
-**Log Out**, a controls list and **New Game**. New Game asks you to click twice
-because it erases your save.
+**Save Slots**, **New Save**, **Testing Mode**, **Log Out** and a controls list.
 
 The game now has **sound effects and music**: mining, hits, the bow, eating,
 coins, quests and boss roars, with a gentle looping tune.
@@ -670,6 +676,7 @@ The game starts on the Plains, a few steps from the Forge.
 | **F** | Eat the best food you have |
 | **R** | Light or put away your torch |
 | **Y** | Ride or hop off your baby dragon |
+| **F9** | Open the Testing Teleport menu (Testing Mode only) |
 | **H** | Drink a healing potion |
 | **G** | Drink a speed potion |
 | **K** | Tell your wolf to stay / follow |
@@ -814,8 +821,8 @@ Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
 levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, home
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
-minecart network, Testing Mode, the pause menu, five named save slots, sound and
-music, and saving and loading. It prints
+minecart network, Testing Mode with flight, teleports and open portals, the
+pause menu, five named save slots, sound and music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---
