@@ -555,6 +555,9 @@ starts to glow. Press **E** to step through and fight the **Eight-Stone Guardian
 You do **not** have to infuse the magic stones first. Infusing is still useful for
 extra weapon damage and battle powers, but it is optional.
 
+The Guardian now uses the **rune dragon 3D model**, with its museum display base
+removed, glowing turquoise core and a pulsing light.
+
 The Guardian fights in **three phases**:
 
 1. **Phase 1:** normal fighting until about two-thirds of its health is gone.
@@ -808,8 +811,8 @@ and waterfalls, **abandoned mines and the three-station minecart network**,
 **coal ore and the craftable torch**, all eight stones in one weapon, Dragon
 Treats and the four dragon levels, Dragon Spark, the Sky Village shop, Sky Farm,
 Sky Village quests, random formations, uranium gear,
-both underground bosses, the final Guardian and its three phases (normal,
-ground spikes and summoned army), the ending, the final-arena Sky Portal,
+both underground bosses, the rune dragon final Guardian model and its three
+phases (normal, ground spikes and summoned army), the ending, the final-arena Sky Portal,
 village life and quests,
 weather, wolf training, campfire cooking, farming, cave/sky fishing, secret vaults,
 home building,

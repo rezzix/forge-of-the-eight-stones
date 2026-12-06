@@ -1,7 +1,10 @@
 extends CharacterBody3D
 ## ============================================================================
 ##  TEMPLE BOSS (cubes and triangles only)
+##  The final Guardian swaps its blocky body for the rune-dragon GLB.
 ## ============================================================================
+
+const FINAL_BOSS_SCENE = preload("res://assets/models/final_boss/rune_dragon_guardian_godot4.glb")
 ##  Every biome has its own boss. They all use this script and only change
 ##  their colours, size and one special ability:
 ##
@@ -47,6 +50,8 @@ var status_marker: MeshInstance3D
 var phase := 1
 var base_boss_name := ""
 var spike_timer := 0.0
+var final_model: Node3D = null
+var final_model_light: OmniLight3D = null
 
 # Magic-stone effects that are ticking on this boss.
 var burn_time := 0.0
@@ -75,6 +80,11 @@ func _build_body() -> void:
 	visual.name = "Visual"
 	add_child(visual)
 
+	if final_boss:
+		_build_final_model()
+		_create_status_marker()
+		return
+
 	var mat := Shapes.material(body_color)
 	var dark := Shapes.material(body_color.darkened(0.35))
 	var eye_mat := Shapes.material(eye_color, true)
@@ -98,6 +108,10 @@ func _build_body() -> void:
 	gem.position = Vector3(0, 1.5, -0.66)
 	visual.add_child(gem)
 
+	_create_status_marker()
+
+
+func _create_status_marker() -> void:
 	status_marker = Shapes.cube_node(
 		Vector3(0.26, 0.26, 0.26),
 		Shapes.material(Color(1.0, 0.6, 0.2), true)
@@ -105,6 +119,32 @@ func _build_body() -> void:
 	status_marker.position.y = 3.6
 	status_marker.visible = false
 	add_child(status_marker)
+
+
+func _build_final_model() -> void:
+	final_model = FINAL_BOSS_SCENE.instantiate()
+	final_model.name = "RuneDragonModel"
+	final_model.add_to_group("final_boss_model")
+	final_model.scale = Vector3.ONE * 0.55
+	# The model faces +Z; the boss logic faces -Z.
+	final_model.rotation.y = PI
+	visual.add_child(final_model)
+
+	# The exported model includes a museum-style display base. Remove it.
+	for part in final_model.find_children("*", "MeshInstance3D", true, false):
+		var part_name := String(part.name)
+		if part_name.contains("display base") or part_name.begins_with("base pixel stone"):
+			part.queue_free()
+
+	final_model_light = OmniLight3D.new()
+	final_model_light.light_color = Color(0.45, 0.95, 1.0)
+	final_model_light.light_energy = 1.4
+	final_model_light.omni_range = 12.0
+	final_model_light.position = Vector3(0, 2.8, 0)
+	visual.add_child(final_model_light)
+
+	if game != null and game.world_env != null and game.world_env.environment != null:
+		game.world_env.environment.glow_enabled = true
 
 
 func _add_part(mesh: Mesh, mat: Material, pos: Vector3) -> void:
@@ -119,6 +159,9 @@ func _add_part(mesh: Mesh, mat: Material, pos: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
+
+	if final_model_light != null:
+		final_model_light.light_energy = 1.25 + sin(Time.get_ticks_msec() * 0.004) * 0.35
 
 	_tick_status(delta)
 	if hp <= 0.0:

@@ -1419,7 +1419,12 @@ func _ready() -> void:
 	game.enter_final()
 	_check(game.in_final, "you can enter the final trial")
 	_check(game.final_boss_node != null, "the Eight-Stone Guardian appears")
+	_check(get_tree().get_nodes_in_group("final_boss_model").size() == 1,
+		"the final boss uses the rune dragon model")
 	var final_boss = game.final_boss_node
+	await get_tree().process_frame
+	_check(final_boss.find_child("square earthen display base", true, false) == null,
+		"the rune dragon display base is removed")
 	_check(final_boss.phase == 1, "the final boss starts in phase 1")
 	final_boss.take_damage(final_boss.max_hp * 0.34)
 	await get_tree().physics_frame
