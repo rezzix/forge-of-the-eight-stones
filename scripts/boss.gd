@@ -5,6 +5,16 @@ extends CharacterBody3D
 ## ============================================================================
 
 const FINAL_BOSS_SCENE = preload("res://assets/models/final_boss/rune_dragon_guardian_godot4.glb")
+const GOLEM_MODELS := {
+	"rock": preload("res://assets/models/godot4_golems/rock.glb"),
+	"fire": preload("res://assets/models/godot4_golems/fire.glb"),
+	"plants": preload("res://assets/models/godot4_golems/forest.glb"),
+	"ice": preload("res://assets/models/godot4_golems/ice.glb"),
+	"water": preload("res://assets/models/godot4_golems/water.glb"),
+	"poison": preload("res://assets/models/godot4_golems/poison.glb"),
+	"thunder": preload("res://assets/models/godot4_golems/thunder.glb"),
+	"uranium": preload("res://assets/models/godot4_golems/acid.glb"),
+}
 ##  Every biome has its own boss. They all use this script and only change
 ##  their colours, size and one special ability:
 ##
@@ -83,7 +93,12 @@ func _build_body() -> void:
 
 	if final_boss:
 		_build_final_model()
-		_create_status_marker()
+		_create_status_marker(6.2)
+		return
+
+	if GOLEM_MODELS.has(biome_id):
+		_build_golem_model(GOLEM_MODELS[biome_id])
+		_create_status_marker(4.6)
 		return
 
 	var mat := Shapes.material(body_color)
@@ -109,17 +124,27 @@ func _build_body() -> void:
 	gem.position = Vector3(0, 1.5, -0.66)
 	visual.add_child(gem)
 
-	_create_status_marker()
+	_create_status_marker(3.6)
 
 
-func _create_status_marker() -> void:
+func _create_status_marker(height: float = 3.6) -> void:
 	status_marker = Shapes.cube_node(
 		Vector3(0.26, 0.26, 0.26),
 		Shapes.material(Color(1.0, 0.6, 0.2), true)
 	)
-	status_marker.position.y = 3.6
+	status_marker.position.y = height
 	status_marker.visible = false
 	add_child(status_marker)
+
+
+func _build_golem_model(scene: PackedScene) -> void:
+	var golem = scene.instantiate()
+	golem.name = "GolemModel"
+	golem.add_to_group("temple_boss_model")
+	golem.scale = Vector3.ONE * 0.95
+	# The golem models face +Z; the boss logic faces -Z.
+	golem.rotation.y = PI
+	visual.add_child(golem)
 
 
 func _build_final_model() -> void:

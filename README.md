@@ -549,6 +549,8 @@ The underground is a round pizza of **four connected cave biomes**:
   beside one to ride its rail loop, and **E** again to hop off.
 - The minimap switches to the **underground map** and shows the wavy coloured
   caves, the exit pad and both underground bosses.
+- All **eight temple bosses** now use their matching **elemental golem models**
+  from `assets/models/godot4_golems`.
 
 ### The final trial
 
@@ -788,6 +790,8 @@ scripts/
   weapon_canvas.gd     the square grid used to draw weapons and armour
 assets/
   models/portal/       the rune-arch Sky Portal GLB, swirl shader and setup notes
+  models/final_boss/   the Rune Dragon Guardian GLB
+  models/godot4_golems/ the eight elemental temple boss GLBs
 tests/
   smoke_test.tscn      automated test of the core loop
   screenshot.tscn      takes screenshots of the game
@@ -815,8 +819,9 @@ and waterfalls, **abandoned mines and the three-station minecart network**,
 **coal ore and the craftable torch**, all eight stones in one weapon, Dragon
 Treats and the four dragon levels, Dragon Spark, the Sky Village shop, Sky Farm,
 Sky Village quests, random formations, uranium gear,
-both underground bosses, the rune dragon final Guardian model and its three
-phases (normal, ground spikes and summoned army), the ending, the final-arena Sky Portal,
+both underground bosses, all eight elemental golem models, the rune dragon final
+Guardian model and its three phases (normal, ground spikes and summoned army),
+the ending, the final-arena Sky Portal,
 village life and quests,
 weather, wolf training, campfire cooking, farming, cave/sky fishing, secret vaults,
 home building,

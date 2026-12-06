@@ -30,6 +30,8 @@ func _ready() -> void:
 	_check(wood_nodes >= 20, "wood log piles spawned (%d)" % wood_nodes)
 	_check(game.count_item("wood") == 6, "you start with 6 wood")
 	_check(get_tree().get_nodes_in_group("boss").size() == 8, "eight bosses (%d)" % get_tree().get_nodes_in_group("boss").size())
+	_check(get_tree().get_nodes_in_group("temple_boss_model").size() == 8,
+		"all eight temple bosses use golem models")
 	_check(get_tree().get_nodes_in_group("enemy").size() >= 10, "monsters spawned (%d)" % get_tree().get_nodes_in_group("enemy").size())
 	_check(game.hunger > 90.0, "the food bar starts full")
 	_check(game.hunger < 100.0, "food goes down over time")
