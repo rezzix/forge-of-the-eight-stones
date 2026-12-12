@@ -304,8 +304,19 @@ const POISON_POOL_OFFSETS := [
 	Vector2(-8, -3), Vector2(7, 4), Vector2(-2, 9),
 ]
 
-# --- day / night ------------------------------------------------------------
+# --- day / night / seasons --------------------------------------------------
 const DAY_LENGTH := 180.0          ## seconds for one full day + night
+const SEASON_DAYS := 6
+const SEASONS := [
+	{"id": "spring", "name": "Spring", "growth": 1.35,
+		"weather": {"clear": 50, "rain": 35, "storm": 15}},
+	{"id": "summer", "name": "Summer", "growth": 1.15,
+		"weather": {"clear": 60, "rain": 15, "storm": 25}},
+	{"id": "autumn", "name": "Autumn", "growth": 1.0,
+		"weather": {"clear": 45, "rain": 25, "storm": 15, "snow": 15}},
+	{"id": "winter", "name": "Winter", "growth": 0.65,
+		"weather": {"clear": 25, "rain": 10, "storm": 10, "snow": 55}},
+]
 const NIGHT_EXTRA_MONSTERS := 3    ## per biome, on top of the normal ones
 const DAY_SKY_TOP := Color(0.17, 0.33, 0.62)
 const DAY_SKY_HORIZON := Color(0.72, 0.83, 0.92)
@@ -451,6 +462,7 @@ var dot_accum := 0.0
 # time_of_day: 0.0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset
 var time_of_day := 0.34
 var day_count := 1
+var current_season_index := -1
 var is_night := false
 var night_monsters: Array = []
 var sun: DirectionalLight3D
@@ -480,6 +492,7 @@ func _ready() -> void:
 	_build_hud()
 	_setup_day_night()
 	_setup_weather()
+	_refresh_season(true, false)
 	_setup_audio()
 	_prepare_save_slots()
 
@@ -5342,11 +5355,100 @@ func _clear_night_monsters() -> void:
 	night_monsters.clear()
 
 
+func season_index_for_day(day: int) -> int:
+	return int((maxi(1, day) - 1) / SEASON_DAYS) % SEASONS.size()
+
+
+func season_name() -> String:
+	var index := clampi(current_season_index, 0, SEASONS.size() - 1)
+	return String(SEASONS[index]["name"])
+
+
+func season_growth_multiplier() -> float:
+	var index := clampi(current_season_index, 0, SEASONS.size() - 1)
+	return float(SEASONS[index]["growth"])
+
+
+func _random_weather_for_season() -> String:
+	var index := clampi(current_season_index, 0, SEASONS.size() - 1)
+	var weights: Dictionary = SEASONS[index]["weather"]
+	var total := 0
+	for key in weights:
+		total += int(weights[key])
+	var roll := randi() % maxi(total, 1)
+	for key in weights:
+		roll -= int(weights[key])
+		if roll < 0:
+			return String(key)
+	return "clear"
+
+
+func _season_leaf_color(tree_type: String) -> Color:
+	match current_season_index:
+		0:
+			match tree_type:
+				"pine": return Color(0.24, 0.58, 0.3)
+				"icy": return Color(0.78, 0.9, 0.95)
+				"ancient": return Color(0.62, 0.4, 0.68)
+				_: return Color(0.34, 0.68, 0.34)
+		1:
+			match tree_type:
+				"pine": return Color(0.16, 0.42, 0.22)
+				"icy": return Color(0.72, 0.83, 0.9)
+				"ancient": return Color(0.48, 0.3, 0.56)
+				_: return Color(0.2, 0.52, 0.24)
+		2:
+			match tree_type:
+				"pine": return Color(0.62, 0.36, 0.16)
+				"icy": return Color(0.82, 0.82, 0.76)
+				"ancient": return Color(0.72, 0.38, 0.18)
+				_: return Color(0.9, 0.52, 0.18)
+		_:
+			match tree_type:
+				"pine": return Color(0.84, 0.9, 0.94)
+				"icy": return Color(0.92, 0.97, 1.0)
+				"ancient": return Color(0.76, 0.82, 0.9)
+				_: return Color(0.88, 0.93, 0.97)
+
+
+func _apply_season_visuals() -> void:
+	for tree in get_tree().get_nodes_in_group("tree"):
+		if tree == null or not is_instance_valid(tree):
+			continue
+		var leaves = tree.get("leaves")
+		if leaves is MeshInstance3D:
+			leaves.material_override = _material(_season_leaf_color(String(tree.tree_type)))
+
+
+func _refresh_season(force := false, change_weather := false) -> void:
+	var index := season_index_for_day(day_count)
+	if not force and index == current_season_index:
+		return
+	var previous := current_season_index
+	current_season_index = index
+	_apply_season_visuals()
+	if change_weather and previous != index:
+		set_weather(_random_weather_for_season())
+	if game_ready and previous != -1 and previous != index:
+		_log("%s has arrived!" % season_name())
+	if game_ready and previous == -1:
+		_log("Season: %s." % season_name())
+
+
+func testing_next_season() -> void:
+	if not testing_mode:
+		_log("Turn on Testing Mode first.")
+		return
+	day_count += SEASON_DAYS - ((day_count - 1) % SEASON_DAYS)
+	_refresh_season(false, true)
+	_log("Testing season: %s." % season_name())
+
+
 func clock_text() -> String:
 	var total_minutes := int(time_of_day * 24.0 * 60.0)
 	var hours := int(total_minutes / 60.0) % 24
 	var minutes := total_minutes % 60
-	return "Day %d  ·  %02d:%02d" % [day_count, hours, minutes]
+	return "%s  ·  Day %d  ·  %02d:%02d" % [season_name(), day_count, hours, minutes]
 
 
 func _spawn_bosses() -> void:
@@ -5830,13 +5932,13 @@ func _process(delta: float) -> void:
 	if time_of_day >= 1.0:
 		time_of_day -= 1.0
 		day_count += 1
+		_refresh_season(false, true)
 	_update_time_of_day()
 
 	# Weather: clear, rain, storm or snow. It follows you above ground.
 	weather_timer -= delta
 	if weather_timer <= 0.0:
-		var choices := ["clear", "rain", "storm", "snow"]
-		set_weather(choices[randi() % choices.size()])
+		set_weather(_random_weather_for_season())
 	if weather_node != null and player != null:
 		weather_node.global_position = player.global_position + Vector3(0, 26, 0)
 		weather_node.visible = not in_cave and not in_dive and not in_final and not in_sky
@@ -6438,7 +6540,7 @@ func _update_farm(delta: float) -> void:
 	for i in farm_state.size():
 		var plot: Dictionary = farm_state[i]
 		if String(plot["state"]) == "growing":
-			plot["timer"] = maxf(0.0, float(plot["timer"]) - delta)
+			plot["timer"] = maxf(0.0, float(plot["timer"]) - delta * season_growth_multiplier())
 			if float(plot["timer"]) <= 0.0:
 				plot["state"] = "ready"
 				_update_farm_visual(i)
@@ -6464,7 +6566,7 @@ func _update_sky_farm(delta: float) -> void:
 	for i in sky_farm_state.size():
 		var plot: Dictionary = sky_farm_state[i]
 		if String(plot["state"]) == "growing":
-			plot["timer"] = maxf(0.0, float(plot["timer"]) - delta)
+			plot["timer"] = maxf(0.0, float(plot["timer"]) - delta * season_growth_multiplier())
 			if float(plot["timer"]) <= 0.0:
 				plot["state"] = "ready"
 				_update_sky_farm_visual(i)
@@ -8025,6 +8127,7 @@ func load_game(slot: int = -1) -> bool:
 	if player != null:
 		player.set_torch(torch_on)
 	_refresh_sky_village_state()
+	_refresh_season(true, false)
 	if hud != null:
 		hud.refresh_testing_ui()
 	_save_profile()

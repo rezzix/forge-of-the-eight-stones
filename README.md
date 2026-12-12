@@ -345,6 +345,18 @@ The sky changes between **Clear**, **Rain**, **Storm** and **Snow**. The HUD
 shows the weather next to the clock. Rain and snow fall around you, and storms
 make the sky darker. Weather disappears when you go underground.
 
+### Seasons
+
+The island has four **6-day seasons**: **Spring → Summer → Autumn → Winter**,
+then back to Spring.
+
+- Weather chances change with the season. Winter brings lots of snow; summer
+  brings more storms.
+- Tree leaves change colour each season.
+- Crops grow faster in spring and slower in winter.
+- The top-left clock shows the season, like `Spring · Day 4 · 16:22`.
+- Testing Mode has a **NEXT SEASON** button so you can skip ahead.
+
 ### The wandering trader
 
 A friendly trader walks around the island with a big backpack. Look for the
@@ -447,6 +459,7 @@ Open **Escape** and press **TESTING MODE: ON** for a sandbox mode:
   but do not change story progress.
 - **Every portal is open** — Final Trial, Sky Portal, cave and dive portals
   work without their normal requirements.
+- **NEXT SEASON** skips to the next season.
 
 Testing Mode is saved with your game. Press the button again to turn it off.
 
@@ -498,7 +511,7 @@ then it gets dark (the temples and the Forge glow at night).
 - **At night, 18 extra monsters appear**, and they are stronger (60% more health,
   twice the coins) and a bit faster.
 - When the sun comes up, those night monsters vanish.
-- The clock in the top-left shows `Day 2 · 21:40`.
+- The clock in the top-left shows `Spring · Day 2 · 21:40`.
 
 ### Safe zone
 
@@ -823,8 +836,8 @@ both underground bosses, all eight elemental golem models, the rune dragon final
 Guardian model and its three phases (normal, ground spikes and summoned army),
 the ending, the final-arena Sky Portal,
 village life and quests,
-weather, wolf training, campfire cooking, farming, cave/sky fishing, secret vaults,
-home building,
+weather, seasons and seasonal tree colours, wolf training, campfire cooking,
+farming, cave/sky fishing, secret vaults, home building,
 diving, kicking and Fire-cooked meat, swimming, chopping trees, wild deer and
 foxes, farm animals and crops, bread and soup, hardwood, drawing bows, the
 Sky Islands DLC, the ten-times-bigger sky world, the rune-arch Sky Portal
@@ -833,8 +846,9 @@ Dragon and its Dragon Egg, the baby dragon,
 riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
 levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, home
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
-minecart network, Testing Mode with flight, teleports, creature spawning and open
-portals, the pause menu, five named save slots, sound and music, and saving and loading. It prints
+minecart network, seasons, Testing Mode with flight, teleports, creature spawning
+and open portals, the pause menu, five named save slots, sound and music, and
+saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

@@ -77,6 +77,7 @@ var testing_teleport_button: Button
 var testing_teleport_panel: PanelContainer
 var testing_spawn_button: Button
 var testing_spawn_panel: PanelContainer
+var testing_season_button: Button
 var save_slots_panel: PanelContainer
 var save_slots_title: Label
 var save_slots_hint: Label
@@ -1306,6 +1307,14 @@ func _build_pause() -> void:
 	testing_spawn_button.visible = false
 	box.add_child(testing_spawn_button)
 
+	testing_season_button = Button.new()
+	testing_season_button.text = "NEXT SEASON"
+	testing_season_button.custom_minimum_size = Vector2(0, 38)
+	testing_season_button.focus_mode = Control.FOCUS_NONE
+	testing_season_button.pressed.connect(func() -> void: game.testing_next_season())
+	testing_season_button.visible = false
+	box.add_child(testing_season_button)
+
 	var logout := Button.new()
 	logout.text = "LOG OUT (saves first)"
 	logout.custom_minimum_size = Vector2(0, 38)
@@ -1762,6 +1771,8 @@ func refresh_testing_ui() -> void:
 		testing_teleport_button.visible = game.testing_mode
 	if testing_spawn_button != null:
 		testing_spawn_button.visible = game.testing_mode
+	if testing_season_button != null:
+		testing_season_button.visible = game.testing_mode
 
 
 func open_pause() -> void:

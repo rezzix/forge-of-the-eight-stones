@@ -503,6 +503,27 @@ func _ready() -> void:
 	_check(game.sun.light_energy > 0.8, "the sun is bright at noon")
 	_check(get_tree().get_nodes_in_group("enemy").size() < day_enemies, "fewer monsters during the day")
 
+	# --- seasons -------------------------------------------------------------
+	var saved_day: int = game.day_count
+	game.day_count = 1
+	game._refresh_season(true, false)
+	_check(game.season_name() == "Spring", "day 1 starts in Spring")
+	game.day_count = 7
+	game._refresh_season(true, false)
+	_check(game.season_name() == "Summer", "day 7 starts Summer")
+	game.day_count = 13
+	game._refresh_season(true, false)
+	_check(game.season_name() == "Autumn", "day 13 starts Autumn")
+	game.day_count = 19
+	game._refresh_season(true, false)
+	_check(game.season_name() == "Winter", "day 19 starts Winter")
+	_check(game.season_growth_multiplier() < 1.0, "winter slows crop growth")
+	game.day_count = 25
+	game._refresh_season(true, false)
+	_check(game.season_name() == "Spring", "the seasons cycle back to Spring")
+	game.day_count = saved_day
+	game._refresh_season(true, false)
+
 	# --- safe zone ----------------------------------------------------------
 	game.player.global_position = game.FORGE_POS + Vector3(0, 1.2, 2)
 	game.player.velocity = Vector3.ZERO
@@ -1686,6 +1707,10 @@ func _ready() -> void:
 	var test_wood: int = game.count_item("wood")
 	game.give_test_kit()
 	_check(game.count_item("wood") > test_wood, "testing mode gives a test kit")
+	var season_before: int = game.current_season_index
+	game.testing_next_season()
+	_check(game.current_season_index != season_before,
+		"testing mode can skip to the next season")
 	_check(game.sky_portal_open() and game.final_portal_open(),
 		"testing mode opens every portal")
 	var bosses_before: int = game.bosses.size()
