@@ -1779,7 +1779,15 @@ func _ready() -> void:
 	_check(not game.testing_mode and not game.hud.testing_label.visible,
 		"testing mode can be turned off")
 
-	# --- local co-op ---------------------------------------------------------
+	# --- local co-op and character colours ----------------------------------
+	_check(game.character_styles.size() == 4, "there are four character styles")
+	_check(not game.character_styles[0]["body"].is_equal_approx(
+		game.character_styles[1]["body"]),
+		"Player 1 and Player 2 look different")
+	game.set_character_style(0, "body", Color(0.12, 0.34, 0.56))
+	_check(game.player.body_color.is_equal_approx(Color(0.12, 0.34, 0.56)),
+		"Player 1 can change outfit colour")
+	game.set_character_style(1, "body", Color(0.9, 0.15, 0.12))
 	var coop_one = game.add_coop_player(-1)
 	_check(coop_one != null, "a co-op player can join")
 	_check(game.coop_players.size() == 1, "the co-op player is remembered")
@@ -1791,6 +1799,8 @@ func _ready() -> void:
 	_check(game.player.camera.current, "Player 1 keeps the camera")
 	_check(coop_one.coop_index == 1 and coop_one.coop_controller == -1,
 		"co-op players get their own number and controller")
+	_check(coop_one.body_color.is_equal_approx(Color(0.9, 0.15, 0.12)),
+		"co-op players use their own outfit colour")
 	var coop_two = game.add_coop_player(-1)
 	var coop_three = game.add_coop_player(-1)
 	_check(game.coop_players.size() == 3, "co-op supports four players total")
@@ -1799,6 +1809,22 @@ func _ready() -> void:
 	game.remove_coop_player(coop_two)
 	game.remove_coop_player(coop_three)
 	_check(game.coop_players.is_empty(), "co-op players can leave")
+
+	game.hud.open_customize()
+	_check(game.hud.customize_panel.visible, "the character customizer opens")
+	game.hud._select_customize_player(1)
+	game.hud._choose_character_color("skin", Color(0.4, 0.25, 0.15))
+	_check(game.character_styles[1]["skin"].is_equal_approx(Color(0.4, 0.25, 0.15)),
+		"the customizer changes a player colour")
+	game.hud.close_customize()
+	_check(not game.hud.customize_panel.visible, "the character customizer closes")
+	game.hud.close_pause()
+
+	game.set_character_style(0, "skin", Color(0.2, 0.3, 0.4))
+	game.save_game()
+	_check(game.load_game(), "the character save loads")
+	_check(game.player.skin_color.is_equal_approx(Color(0.2, 0.3, 0.4)),
+		"character colours are saved")
 	game.clear_test_saves()
 
 	print("")

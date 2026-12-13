@@ -2,7 +2,8 @@
 
 A third-person crafting adventure in **Godot 4**. You explore a **round island**,
 mine rocks, forge better gear, fight monsters, and defeat the boss of each temple
-to win its magic stone. You can also play **local co-op with up to four players**.
+to win its magic stone. You can also play **local co-op with up to four players**
+and choose each character's outfit and skin colour.
 
 This is **Chapter 1: The Forge** — a playable slice of the big design document.
 Everything below works today.
@@ -449,6 +450,9 @@ Players 2, 3 and 4 use controllers.
 - Everyone shares the camera, coins, bag, farm and quest progress.
 - Each friend gets their own character and can walk, jump, attack and kick.
 - If someone wanders too far away, they are pulled back to the group.
+- Each player starts with a different colour. Open **Escape → CUSTOMIZE CHARACTER**
+  to change **Player 1, 2, 3 or 4** and pick an **outfit colour** and **skin colour**.
+- Your colours are saved with your game.
 
 Controller controls:
 
@@ -494,7 +498,8 @@ Testing Mode is saved with your game. Press the button again to turn it off.
 ### Pause menu and sounds
 
 Press **Escape** to pause. The pause menu has **Resume**, **Save Game**,
-**Save Slots**, **New Save**, **Testing Mode**, **Log Out** and a controls list.
+**Save Slots**, **New Save**, **Customize Character**, **Testing Mode**,
+**Log Out** and a controls list.
 
 The game now has **sound effects and music**: mining, hits, the bow, eating,
 coins, quests and boss roars, with a gentle looping tune.
@@ -878,7 +883,8 @@ levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, hom
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
 minecart network, seasons, Testing Mode with flight, teleports, creature spawning
 and open portals, the pause menu, five named save slots, local four-player co-op,
-sound and music, and saving and loading. It prints
+character outfit and skin colours, the character customizer, sound and music,
+and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

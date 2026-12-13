@@ -71,6 +71,12 @@ var pause_panel: PanelContainer
 var pause_save_button: Button
 var save_slots_button: Button
 var new_save_button: Button
+var customize_button: Button
+var customize_panel: PanelContainer
+var customize_title: Label
+var customize_hint: Label
+var customize_player_buttons: Array = []
+var customize_selected_player := 0
 var testing_button: Button
 var testing_kit_button: Button
 var testing_teleport_button: Button
@@ -116,6 +122,7 @@ func _ready() -> void:
 	_build_cooking()
 	_build_pause()
 	_build_save_slots()
+	_build_customize()
 	_build_testing_teleport()
 	_build_testing_spawn()
 	_build_ending()
@@ -1280,6 +1287,13 @@ func _build_pause() -> void:
 	new_save_button.pressed.connect(_new_save_pressed)
 	box.add_child(new_save_button)
 
+	customize_button = Button.new()
+	customize_button.text = "CUSTOMIZE CHARACTER"
+	customize_button.custom_minimum_size = Vector2(0, 38)
+	customize_button.focus_mode = Control.FOCUS_NONE
+	customize_button.pressed.connect(open_customize)
+	box.add_child(customize_button)
+
 	testing_button = Button.new()
 	testing_button.text = "TESTING MODE: OFF"
 	testing_button.custom_minimum_size = Vector2(0, 38)
@@ -1396,6 +1410,145 @@ func _build_save_slots() -> void:
 	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.pressed.connect(close_save_slots)
 	bottom.add_child(close_button)
+
+
+func _build_customize() -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+
+	customize_panel = PanelContainer.new()
+	customize_panel.visible = false
+	customize_panel.custom_minimum_size = Vector2(760, 0)
+	customize_panel.add_theme_stylebox_override("panel", _panel_style())
+	center.add_child(customize_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	customize_panel.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	margin.add_child(box)
+	customize_title = _label("CUSTOMIZE PLAYER 1", 26, Color(1.0, 0.82, 0.42))
+	box.add_child(customize_title)
+	customize_hint = _label(
+		"Pick an outfit and skin colour. Players 2-4 get their colours when they join.",
+		13, Color(0.78, 0.83, 0.92)
+	)
+	customize_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(customize_hint)
+
+	var player_row := HBoxContainer.new()
+	player_row.add_theme_constant_override("separation", 8)
+	box.add_child(player_row)
+	for i in 4:
+		var index := i
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(0, 36)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void: _select_customize_player(index))
+		player_row.add_child(button)
+		customize_player_buttons.append(button)
+
+	box.add_child(_label("OUTFIT COLOUR", 14, Color(0.86, 0.9, 1.0)))
+	var body_row := HBoxContainer.new()
+	body_row.add_theme_constant_override("separation", 8)
+	box.add_child(body_row)
+	for entry in game.CHARACTER_BODY_COLORS:
+		body_row.add_child(_make_color_swatch(entry, "body"))
+
+	box.add_child(_label("SKIN COLOUR", 14, Color(0.86, 0.9, 1.0)))
+	var skin_row := HBoxContainer.new()
+	skin_row.add_theme_constant_override("separation", 8)
+	box.add_child(skin_row)
+	for entry in game.CHARACTER_SKIN_COLORS:
+		skin_row.add_child(_make_color_swatch(entry, "skin"))
+
+	var close_button := Button.new()
+	close_button.text = "BACK"
+	close_button.custom_minimum_size = Vector2(0, 38)
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.pressed.connect(close_customize)
+	box.add_child(close_button)
+
+
+func _make_color_swatch(entry: Dictionary, part: String) -> Button:
+	var color: Color = entry["color"]
+	var button := Button.new()
+	button.tooltip_text = String(entry["name"])
+	button.custom_minimum_size = Vector2(48, 36)
+	button.focus_mode = Control.FOCUS_NONE
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = color
+	normal.corner_radius_top_left = 8
+	normal.corner_radius_top_right = 8
+	normal.corner_radius_bottom_left = 8
+	normal.corner_radius_bottom_right = 8
+	normal.border_width_left = 2
+	normal.border_width_top = 2
+	normal.border_width_right = 2
+	normal.border_width_bottom = 2
+	normal.border_color = Color(0.98, 0.98, 1.0, 0.8)
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = color.lightened(0.16)
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = color.darkened(0.16)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.pressed.connect(func() -> void: _choose_character_color(part, color))
+	return button
+
+
+func _select_customize_player(player_index: int) -> void:
+	customize_selected_player = clampi(player_index, 0, 3)
+	_refresh_customize()
+
+
+func _choose_character_color(part: String, color: Color) -> void:
+	if game == null:
+		return
+	game.set_character_style(customize_selected_player, part, color)
+
+
+func _refresh_customize() -> void:
+	if customize_title == null:
+		return
+	customize_title.text = "CUSTOMIZE PLAYER %d" % (customize_selected_player + 1)
+	for i in customize_player_buttons.size():
+		var marker := "  <" if i == customize_selected_player else ""
+		customize_player_buttons[i].text = "PLAYER %d%s" % [i + 1, marker]
+
+
+func open_customize() -> void:
+	if game == null or customize_panel == null:
+		return
+	if pause_panel != null:
+		pause_panel.visible = false
+	close_menus()
+	customize_panel.visible = true
+	customize_selected_player = 0
+	_refresh_customize()
+	get_tree().paused = true
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func close_customize() -> void:
+	if customize_panel == null:
+		return
+	customize_panel.visible = false
+	if pause_panel != null:
+		pause_panel.visible = true
+	get_tree().paused = true
+	_update_dim()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func open_save_slots(message: String = "") -> void:
@@ -1826,6 +1979,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif save_slots_panel != null and save_slots_panel.visible:
 			close_save_slots()
 			get_viewport().set_input_as_handled()
+		elif customize_panel != null and customize_panel.visible:
+			close_customize()
+			get_viewport().set_input_as_handled()
 		elif pause_panel != null and pause_panel.visible:
 			close_pause()
 			get_viewport().set_input_as_handled()
@@ -2023,6 +2179,8 @@ func close_menus() -> void:
 		cooking_panel.visible = false
 	if save_slots_panel != null:
 		save_slots_panel.visible = false
+	if customize_panel != null:
+		customize_panel.visible = false
 	if testing_teleport_panel != null:
 		testing_teleport_panel.visible = false
 	if testing_spawn_panel != null:
@@ -2038,6 +2196,7 @@ func menu_open() -> bool:
 		or (cooking_panel != null and cooking_panel.visible) \
 		or (pause_panel != null and pause_panel.visible) \
 		or (save_slots_panel != null and save_slots_panel.visible) \
+		or (customize_panel != null and customize_panel.visible) \
 		or (testing_teleport_panel != null and testing_teleport_panel.visible) \
 		or (testing_spawn_panel != null and testing_spawn_panel.visible) \
 		or (ending_panel != null and ending_panel.visible)

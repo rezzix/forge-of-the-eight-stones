@@ -42,6 +42,25 @@ const SELL_STONE_AMOUNT := 10
 const INFUSE_COIN_COST := 25
 const INFUSE_DAMAGE_BONUS := 7.0
 
+## Character customisation palettes. Player 1 starts blue, Player 2 red,
+## Player 3 green and Player 4 purple, so co-op friends are easy to tell apart.
+const CHARACTER_BODY_COLORS := [
+	{"name": "Blue", "color": Color(0.24, 0.47, 0.86)},
+	{"name": "Red", "color": Color(0.86, 0.3, 0.28)},
+	{"name": "Green", "color": Color(0.3, 0.72, 0.38)},
+	{"name": "Purple", "color": Color(0.68, 0.36, 0.86)},
+	{"name": "Orange", "color": Color(0.95, 0.52, 0.2)},
+	{"name": "Teal", "color": Color(0.12, 0.72, 0.7)},
+	{"name": "Pink", "color": Color(0.95, 0.45, 0.68)},
+	{"name": "Yellow", "color": Color(0.95, 0.82, 0.25)},
+]
+const CHARACTER_SKIN_COLORS := [
+	{"name": "Light", "color": Color(0.94, 0.78, 0.62)},
+	{"name": "Tan", "color": Color(0.82, 0.62, 0.44)},
+	{"name": "Brown", "color": Color(0.57, 0.38, 0.24)},
+	{"name": "Dark", "color": Color(0.33, 0.22, 0.16)},
+]
+
 ## Weapons are built from a material and a shape, and the price comes from the
 ## LENGTH: a 0.45 m dagger needs 3 copper, a 2.1 m spear needs 11.
 ## Wood is the soft one (easy to find, weaker), iron is the strongest.
@@ -344,6 +363,7 @@ var quests_done: Dictionary = {}
 var armour: Dictionary = {}        ## piece id -> {name, defense, color}
 
 var player: CharacterBody3D
+var character_styles: Array = []
 var coop_players: Array = []
 var coop_start_held: Dictionary = {}
 var coop_back_held: Dictionary = {}
@@ -488,6 +508,7 @@ var sfx_index := 0
 func _ready() -> void:
 	randomize()
 	_reset_slots()
+	_reset_character_styles()
 	_setup_input()
 	_build_recipes()
 	_build_world()
@@ -5494,11 +5515,71 @@ func _spawn_bosses() -> void:
 # ============================================================================
 #  PLAYER + HUD
 # ============================================================================
+func _reset_character_styles() -> void:
+	character_styles = []
+	for i in 4:
+		character_styles.append({
+			"body": CHARACTER_BODY_COLORS[i]["color"],
+			"skin": CHARACTER_SKIN_COLORS[i]["color"],
+		})
+
+
+func set_character_style(player_index: int, part: String, color: Color) -> void:
+	if player_index < 0 or player_index >= character_styles.size():
+		return
+	if part != "body" and part != "skin":
+		return
+	character_styles[player_index][part] = color
+	_apply_character_style(player_index)
+
+
+func _apply_character_style(player_index: int) -> void:
+	if player_index < 0 or player_index >= character_styles.size():
+		return
+	if player_index == 0:
+		if player != null:
+			player.apply_character_style(character_styles[0])
+		return
+	for coop in coop_players:
+		if coop != null and is_instance_valid(coop) \
+				and int(coop.coop_index) == player_index:
+			coop.apply_character_style(character_styles[player_index])
+
+
+func _apply_all_character_styles() -> void:
+	for i in character_styles.size():
+		_apply_character_style(i)
+
+
+func _character_styles_to_data() -> Array:
+	var result: Array = []
+	for style in character_styles:
+		result.append({
+			"body": _color_to_data(style["body"]),
+			"skin": _color_to_data(style["skin"]),
+		})
+	return result
+
+
+func _character_styles_from_data(value) -> void:
+	if value is not Array:
+		return
+	for i in mini(value.size(), character_styles.size()):
+		var entry = value[i]
+		if not (entry is Dictionary):
+			continue
+		character_styles[i]["body"] = _color_from_data(
+			entry.get("body", []), character_styles[i]["body"])
+		character_styles[i]["skin"] = _color_from_data(
+			entry.get("skin", []), character_styles[i]["skin"])
+
+
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
 	player.game = self
 	player.position = START_POS
 	add_child(player)
+	player.apply_character_style(character_styles[0])
 
 
 ## Add Player 2, 3 or 4. They are the same character scene, but each one reads
@@ -5511,18 +5592,34 @@ func add_coop_player(controller_id: int = -1) -> CharacterBody3D:
 		return null
 	if controller_id >= 0 and _coop_controller_in_use(controller_id):
 		return null
+	var slot := _next_coop_slot()
+	if slot < 0:
+		return null
 	var coop = PLAYER_SCENE.instantiate()
 	coop.game = self
-	coop.coop_index = coop_players.size() + 1
+	coop.coop_index = slot
 	coop.coop_controller = controller_id
-	coop.name = "CoopPlayer%d" % (coop_players.size() + 2)
+	coop.name = "CoopPlayer%d" % (slot + 1)
 	add_child(coop)
-	var angle := TAU * float(coop_players.size()) / 3.0
+	coop.apply_character_style(character_styles[slot])
+	var angle := TAU * float(slot - 1) / 3.0
 	coop.global_position = player.global_position + Vector3(cos(angle), 0.1, sin(angle)) * 2.0
 	coop.velocity = Vector3.ZERO
 	coop_players.append(coop)
-	_log("Player %d joined! Press Start on a controller to join; Back leaves." % (coop.coop_index + 1))
+	_log("Player %d joined! Press Start on a controller to join; Back leaves." % (slot + 1))
 	return coop
+
+
+func _next_coop_slot() -> int:
+	for slot in range(1, 4):
+		var used := false
+		for coop in coop_players:
+			if coop != null and is_instance_valid(coop) and int(coop.coop_index) == slot:
+				used = true
+				break
+		if not used:
+			return slot
+	return -1
 
 
 func remove_coop_player(coop) -> void:
@@ -8071,6 +8168,7 @@ func save_game(slot: int = -1) -> void:
 		"drawn_cells": _cells_to_data(player.drawn_cells) if player != null else [],
 		"drawn_swing": player.swing_time if player != null else 0.32,
 		"drawn_reach": player.reach if player != null else 6.0,
+		"character_styles": _character_styles_to_data(),
 	}
 
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
@@ -8120,6 +8218,7 @@ func load_game(slot: int = -1) -> bool:
 	torch_on = bool(data.get("torch_on", false))
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
+	_character_styles_from_data(data.get("character_styles", []))
 	var saved_farm = data.get("farm", [])
 	if saved_farm is Array:
 		for i in mini(farm_state.size(), saved_farm.size()):
@@ -8239,6 +8338,7 @@ func load_game(slot: int = -1) -> bool:
 	if player != null:
 		player.set_torch(torch_on)
 	_bring_coop_players_to_player()
+	_apply_all_character_styles()
 	_refresh_sky_village_state()
 	_refresh_season(true, false)
 	if hud != null:

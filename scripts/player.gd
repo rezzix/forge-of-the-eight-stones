@@ -51,6 +51,9 @@ var coop_jump_was := false
 var coop_kick_was := false
 var coop_hand_was := false
 
+var body_color := Color(0.24, 0.47, 0.86)
+var skin_color := Color(0.94, 0.78, 0.62)
+
 # 0 = sword in the right hand, 1 = pickaxe in the left, 2 = shield in the left.
 var active_hand := 0
 var has_shield := false
@@ -100,6 +103,32 @@ func _ready() -> void:
 	else:
 		# Extra players never own the camera or the mouse.
 		camera.current = false
+
+
+## Paint the boxy character with a chosen outfit and skin colour.
+func apply_character_style(style: Dictionary) -> void:
+	body_color = style.get("body", body_color)
+	skin_color = style.get("skin", skin_color)
+	for path in [
+		"Visuals/Torso",
+		"Visuals/LegPivotLeft/LegLeft",
+		"Visuals/LegPivotRight/LegRight",
+		"Visuals/ArmPivotLeft/ArmLeft",
+		"Visuals/ArmPivotRight/ArmRight",
+	]:
+		var part := get_node_or_null(path)
+		if part is MeshInstance3D:
+			_tint_mesh(part, body_color, 0.85)
+	var head := get_node_or_null("Visuals/Head")
+	if head is MeshInstance3D:
+		_tint_mesh(head, skin_color, 0.9)
+
+
+func _tint_mesh(mesh: MeshInstance3D, color: Color, roughness: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	mesh.material_override = mat
 
 
 func _unhandled_input(event: InputEvent) -> void:
