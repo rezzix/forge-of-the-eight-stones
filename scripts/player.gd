@@ -42,6 +42,15 @@ var mounted := false
 var cart_riding := false
 var testing_flying := false
 
+# Local co-op: P2-P4 use the same character scene, but they read their own
+# controller and share Player 1's camera. coop_index is -1 for Player 1.
+var coop_index := -1
+var coop_controller := -1
+var coop_use := false
+var coop_jump_was := false
+var coop_kick_was := false
+var coop_hand_was := false
+
 # 0 = sword in the right hand, 1 = pickaxe in the left, 2 = shield in the left.
 var active_hand := 0
 var has_shield := false
@@ -62,7 +71,12 @@ var swim_phase := 0.0
 
 
 func _ready() -> void:
-	add_to_group("player")
+	if coop_index < 0:
+		add_to_group("player")
+	else:
+		add_to_group("coop_player")
+		# Keep Player 1's camera arm from bumping into another player.
+		collision_layer = 2
 	camera_pivot = $CameraPivot
 	spring_arm = $CameraPivot/SpringArm3D
 	camera = $CameraPivot/SpringArm3D/Camera3D
@@ -81,10 +95,16 @@ func _ready() -> void:
 	_update_hands()
 
 	gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 18.0))
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if coop_index < 0:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		# Extra players never own the camera or the mouse.
+		camera.current = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if coop_index >= 0:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# Mouse X turns the whole camera around the player.
 		camera_pivot.rotate_y(-event.relative.x * mouse_sensitivity)
@@ -105,8 +125,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	kick_timer = maxf(0.0, kick_timer - delta)
-	if Input.is_action_just_pressed("kick") and not _menu_open():
-		_kick()
+	if coop_index >= 0 and coop_controller >= 0:
+		coop_use = Input.is_joy_button_pressed(coop_controller, JOY_BUTTON_X)
+		var kick_pressed := Input.is_joy_button_pressed(coop_controller, JOY_BUTTON_B)
+		if kick_pressed and not coop_kick_was and not _menu_open():
+			_kick()
+		coop_kick_was = kick_pressed
+		var hand_pressed := Input.is_joy_button_pressed(coop_controller, JOY_BUTTON_Y)
+		if hand_pressed and not coop_hand_was and not _menu_open():
+			select_hand(1 if active_hand == 0 else 0)
+		coop_hand_was = hand_pressed
+	else:
+		coop_use = false
+		if Input.is_action_just_pressed("kick") and not _menu_open():
+			_kick()
 	_move(delta)
 	_update_focus()
 	_handle_swing(delta)
@@ -143,6 +175,9 @@ func _kick() -> void:
 
 # ------------------------------------------------------------------ MOVING --
 func _move(delta: float) -> void:
+	if coop_index >= 0:
+		_move_coop(delta)
+		return
 	if testing_flying:
 		_move_testing_flight(delta)
 		return
@@ -168,6 +203,63 @@ func _move(delta: float) -> void:
 	var speed := run_speed if Input.is_action_pressed("sprint") else walk_speed
 	if swimming:
 		speed = walk_speed * (0.75 if Input.is_action_pressed("sprint") else 0.55)
+	if slow_timer > 0.0:
+		speed *= 0.5
+		slow_timer = maxf(0.0, slow_timer - delta)
+	if speed_timer > 0.0:
+		speed *= 1.5
+		speed_timer = maxf(0.0, speed_timer - delta)
+	if direction.length() > 0.1:
+		direction = direction.normalized()
+		velocity.x = move_toward(velocity.x, direction.x * speed, 45.0 * delta)
+		velocity.z = move_toward(velocity.z, direction.z * speed, 45.0 * delta)
+		_turn_towards(direction, delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 55.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 55.0 * delta)
+
+	move_and_slide()
+
+
+## Controller movement for Players 2-4. They walk relative to Player 1's
+## camera, so everyone shares the same view of the island.
+func _move_coop(delta: float) -> void:
+	var swimming := is_swimming()
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+
+	if coop_controller < 0:
+		# A test/helper player with no controller just stands still.
+		velocity.x = move_toward(velocity.x, 0.0, 55.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 55.0 * delta)
+		move_and_slide()
+		return
+
+	var jump_pressed := Input.is_joy_button_pressed(coop_controller, JOY_BUTTON_A)
+	if is_on_floor() and jump_pressed and not coop_jump_was and not swimming:
+		velocity.y = jump_force
+	coop_jump_was = jump_pressed
+
+	var input := Vector2(
+		Input.get_joy_axis(coop_controller, JOY_AXIS_LEFT_X),
+		Input.get_joy_axis(coop_controller, JOY_AXIS_LEFT_Y)
+	)
+	if input.length() < 0.2:
+		input = Vector2.ZERO
+	else:
+		input = input.limit_length(1.0)
+
+	# The host's camera direction is the "forward" for every player.
+	var pivot := camera_pivot
+	if game != null and game.player != null and game.player.camera_pivot != null:
+		pivot = game.player.camera_pivot
+	var direction := pivot.global_basis * Vector3(input.x, 0.0, input.y)
+	direction.y = 0.0
+
+	var sprinting := Input.is_joy_button_pressed(coop_controller, JOY_BUTTON_RIGHT_SHOULDER)
+	var speed := run_speed if sprinting else walk_speed
+	if swimming:
+		speed = walk_speed * (0.75 if sprinting else 0.55)
 	if slow_timer > 0.0:
 		speed *= 0.5
 		slow_timer = maxf(0.0, slow_timer - delta)
@@ -265,11 +357,27 @@ func _update_focus() -> void:
 	# The ray starts at the camera (that's where the player aims) but it is long
 	# enough to reach the ground in front of the player. Then we check the real
 	# distance from the body, not from the camera, so mining range is fair.
-	var from := camera.global_position
-	var to := from + (-camera.global_basis.z) * (reach + 8.0)
+	# Co-op players share Player 1's aim and camera.
+	var active_camera := camera
+	if coop_index >= 0 and game != null and game.player != null \
+			and game.player.camera != null:
+		active_camera = game.player.camera
+	if active_camera == null:
+		focus_node = null
+		return
+	var from := active_camera.global_position
+	var to := from + (-active_camera.global_basis.z) * (reach + 8.0)
 
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [get_rid()]
+	# Never let another co-op body block the aim ray.
+	var exclude_rids := [get_rid()]
+	if game != null:
+		if game.player != null and game.player != self:
+			exclude_rids.append(game.player.get_rid())
+		for other in game.coop_players:
+			if other != null and other != self:
+				exclude_rids.append(other.get_rid())
+	query.exclude = exclude_rids
 	query.collide_with_areas = false
 
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -510,7 +618,8 @@ func clear_armour() -> void:
 ## The shield only protects while you hold left click with it in hand
 ## (and no menu is open).
 func is_blocking() -> bool:
-	return active_hand == 2 and Input.is_action_pressed("use") and not _menu_open()
+	var use_pressed := coop_use if coop_index >= 0 else Input.is_action_pressed("use")
+	return active_hand == 2 and use_pressed and not _menu_open()
 
 
 # ------------------------------------------------------------- MINE / HIT --
@@ -518,7 +627,8 @@ func _handle_swing(delta: float) -> void:
 	swing_timer = maxf(0.0, swing_timer - delta)
 	if swing_timer > 0.0:
 		return
-	if not Input.is_action_pressed("use"):
+	var use_pressed := coop_use if coop_index >= 0 else Input.is_action_pressed("use")
+	if not use_pressed:
 		return
 	if _menu_open():
 		return  # a menu is open, don't swing

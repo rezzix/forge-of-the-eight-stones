@@ -1778,6 +1778,27 @@ func _ready() -> void:
 	game.toggle_testing_mode()
 	_check(not game.testing_mode and not game.hud.testing_label.visible,
 		"testing mode can be turned off")
+
+	# --- local co-op ---------------------------------------------------------
+	var coop_one = game.add_coop_player(-1)
+	_check(coop_one != null, "a co-op player can join")
+	_check(game.coop_players.size() == 1, "the co-op player is remembered")
+	_check(coop_one.is_in_group("coop_player"), "co-op players have their own group")
+	_check(not coop_one.is_in_group("player"),
+		"co-op players do not replace Player 1")
+	_check(not coop_one.camera.current,
+		"co-op players share Player 1's camera")
+	_check(game.player.camera.current, "Player 1 keeps the camera")
+	_check(coop_one.coop_index == 1 and coop_one.coop_controller == -1,
+		"co-op players get their own number and controller")
+	var coop_two = game.add_coop_player(-1)
+	var coop_three = game.add_coop_player(-1)
+	_check(game.coop_players.size() == 3, "co-op supports four players total")
+	_check(game.add_coop_player(-1) == null, "a fifth player is not allowed")
+	game.remove_coop_player(coop_one)
+	game.remove_coop_player(coop_two)
+	game.remove_coop_player(coop_three)
+	_check(game.coop_players.is_empty(), "co-op players can leave")
 	game.clear_test_saves()
 
 	print("")

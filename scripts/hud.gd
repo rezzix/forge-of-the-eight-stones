@@ -1247,6 +1247,10 @@ func _build_pause() -> void:
 		"WASD move · Shift run · Space jump\nLeft click use · 1/2/3 hands · E interact\nF eat · H heal · G speed · V kick · R torch · Y ride · K/L wolf\nT teleport",
 		13, Color(0.78, 0.83, 0.92)
 	))
+	box.add_child(_label(
+		"LOCAL CO-OP: press Start on a controller to join (P2-P4). Back leaves.",
+		12, Color(0.55, 0.9, 0.75)
+	))
 
 	var resume := Button.new()
 	resume.text = "RESUME"

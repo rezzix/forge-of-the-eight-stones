@@ -2,7 +2,7 @@
 
 A third-person crafting adventure in **Godot 4**. You explore a **round island**,
 mine rocks, forge better gear, fight monsters, and defeat the boss of each temple
-to win its magic stone.
+to win its magic stone. You can also play **local co-op with up to four players**.
 
 This is **Chapter 1: The Forge** — a playable slice of the big design document.
 Everything below works today.
@@ -439,6 +439,34 @@ three stages:
 
 Your finished home is saved with the game.
 
+### Local co-op (up to 4 players)
+
+Friends can join on the same computer. Player 1 uses the keyboard and mouse;
+Players 2, 3 and 4 use controllers.
+
+- Press **Start** on a controller to join.
+- Press **Back** on that controller to leave.
+- Everyone shares the camera, coins, bag, farm and quest progress.
+- Each friend gets their own character and can walk, jump, attack and kick.
+- If someone wanders too far away, they are pulled back to the group.
+
+Controller controls:
+
+| Controller | What it does |
+| --- | --- |
+| **Left stick** | Walk |
+| **A** | Jump |
+| **X** | Mine, hit or attack (uses Player 1's aim) |
+| **B** | Kick |
+| **Y** | Switch between sword and pickaxe |
+| **Right bumper** | Run |
+| **Start** | Join |
+| **Back** | Leave |
+
+Co-op is local only — no internet and no accounts. Player 1's health is the
+shared adventure health, so friends are helpers and cannot get the team knocked
+out.
+
 ### Testing Mode
 
 Open **Escape** and press **TESTING MODE: ON** for a sandbox mode:
@@ -706,6 +734,8 @@ The game starts on the Plains, a few steps from the Forge.
 | **V** | Kick an animal |
 | **T** | Teleport to the Forge (free, any time, even from the cave) |
 | **Escape** | Pause the game (and free the mouse) |
+| **Controller Start** | Join local co-op as Player 2, 3 or 4 |
+| **Controller Back** | Leave local co-op |
 
 ---
 
@@ -847,8 +877,8 @@ riding and flying on the baby dragon, dragon floor collision, Dragon Treats and
 levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, home
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
 minecart network, seasons, Testing Mode with flight, teleports, creature spawning
-and open portals, the pause menu, five named save slots, sound and music, and
-saving and loading. It prints
+and open portals, the pause menu, five named save slots, local four-player co-op,
+sound and music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

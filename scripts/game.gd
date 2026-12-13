@@ -344,6 +344,9 @@ var quests_done: Dictionary = {}
 var armour: Dictionary = {}        ## piece id -> {name, defense, color}
 
 var player: CharacterBody3D
+var coop_players: Array = []
+var coop_start_held: Dictionary = {}
+var coop_back_held: Dictionary = {}
 var hud
 var bosses: Array = []
 var chests: Array = []
@@ -3742,6 +3745,7 @@ func enter_sky(from_final: bool = false) -> void:
 	in_dive = false
 	in_final = false
 	breath = 100.0
+	_bring_coop_players_to_player()
 	_spawn_sky_dragon()
 	_spawn_wind_guardian()
 	play_sound("roar")
@@ -3754,11 +3758,13 @@ func leave_sky() -> void:
 		player.velocity = Vector3.ZERO
 		in_sky = false
 		in_final = true
+		_bring_coop_players_to_player()
 		_log("You return to the final trial.")
 		return
 	player.global_position = SKY_PORTAL_POS + Vector3(0, 1.2, 4.0)
 	player.velocity = Vector3.ZERO
 	in_sky = false
+	_bring_coop_players_to_player()
 	_log("You return from the Sky Islands.")
 
 
@@ -3934,6 +3940,7 @@ func enter_final() -> void:
 	in_dive = false
 	in_sky = false
 	breath = 100.0
+	_bring_coop_players_to_player()
 	_spawn_final_boss()
 	play_sound("roar")
 	_log("The Eight-Stone Guardian awakens! This is the final trial.")
@@ -3943,6 +3950,7 @@ func leave_final() -> void:
 	player.global_position = FINAL_PORTAL_POS + Vector3(0, 1.2, 4.0)
 	player.velocity = Vector3.ZERO
 	in_final = false
+	_bring_coop_players_to_player()
 	_log("You step back through the final portal.")
 
 
@@ -4021,6 +4029,7 @@ func enter_dive() -> void:
 	in_sky = false
 	breath = 100.0
 	dot_time = 0.0
+	_bring_coop_players_to_player()
 	play_sound("coin")
 	_log("You dive into the Sunken Grotto. Watch your breath!")
 
@@ -4030,6 +4039,7 @@ func leave_dive() -> void:
 	player.velocity = Vector3.ZERO
 	in_dive = false
 	breath = 100.0
+	_bring_coop_players_to_player()
 	_log("You surface in the lake, gasping for air.")
 
 
@@ -4047,6 +4057,7 @@ func enter_cave() -> void:
 	in_sky = false
 	breath = 100.0
 	dot_time = 0.0
+	_bring_coop_players_to_player()
 	_log("You climb down into the cave. Watch out for monsters!")
 
 
@@ -4059,6 +4070,7 @@ func leave_cave() -> void:
 	in_dive = false
 	in_final = false
 	breath = 100.0
+	_bring_coop_players_to_player()
 	_log("You climb back out into the daylight.")
 
 
@@ -4069,6 +4081,7 @@ func enter_thunder() -> void:
 	in_thunder = true
 	in_poison = false
 	dot_time = 0.0
+	_bring_coop_players_to_player()
 	_log("The Thunder Temple crackles with blue lightning!")
 
 
@@ -4078,6 +4091,7 @@ func leave_thunder() -> void:
 	in_cave = true
 	in_thunder = false
 	in_poison = false
+	_bring_coop_players_to_player()
 	_log("You step back into the crystal cave.")
 
 
@@ -4088,6 +4102,7 @@ func enter_poison() -> void:
 	in_thunder = false
 	in_poison = true
 	dot_time = 0.0
+	_bring_coop_players_to_player()
 	_log("You climb down into the Poison Depths. Mind the green pools!")
 
 
@@ -4097,6 +4112,7 @@ func leave_poison() -> void:
 	in_cave = true
 	in_thunder = false
 	in_poison = false
+	_bring_coop_players_to_player()
 	_log("You climb back up into the crystal cave.")
 
 
@@ -5485,6 +5501,98 @@ func _spawn_player() -> void:
 	add_child(player)
 
 
+## Add Player 2, 3 or 4. They are the same character scene, but each one reads
+## its own controller and shares Player 1's camera, bag and quest progress.
+func add_coop_player(controller_id: int = -1) -> CharacterBody3D:
+	if player == null:
+		return null
+	if coop_players.size() >= 3:
+		_log("Four players is the limit.")
+		return null
+	if controller_id >= 0 and _coop_controller_in_use(controller_id):
+		return null
+	var coop = PLAYER_SCENE.instantiate()
+	coop.game = self
+	coop.coop_index = coop_players.size() + 1
+	coop.coop_controller = controller_id
+	coop.name = "CoopPlayer%d" % (coop_players.size() + 2)
+	add_child(coop)
+	var angle := TAU * float(coop_players.size()) / 3.0
+	coop.global_position = player.global_position + Vector3(cos(angle), 0.1, sin(angle)) * 2.0
+	coop.velocity = Vector3.ZERO
+	coop_players.append(coop)
+	_log("Player %d joined! Press Start on a controller to join; Back leaves." % (coop.coop_index + 1))
+	return coop
+
+
+func remove_coop_player(coop) -> void:
+	if coop == null or not is_instance_valid(coop):
+		return
+	coop_players.erase(coop)
+	_log("A co-op player left.")
+	coop.queue_free()
+
+
+func _coop_controller_in_use(controller_id: int) -> bool:
+	for coop in coop_players:
+		if coop != null and is_instance_valid(coop) and int(coop.coop_controller) == controller_id:
+			return true
+	return false
+
+
+func _coop_player_for_controller(controller_id: int):
+	for coop in coop_players:
+		if coop != null and is_instance_valid(coop) and int(coop.coop_controller) == controller_id:
+			return coop
+	return null
+
+
+func _bring_coop_players_to_player() -> void:
+	if player == null:
+		return
+	for i in coop_players.size():
+		var coop = coop_players[i]
+		if coop == null or not is_instance_valid(coop):
+			continue
+		var angle := TAU * float(i) / 3.0
+		coop.global_position = player.global_position \
+			+ Vector3(cos(angle), 0.5, sin(angle)) * 2.0
+		coop.velocity = Vector3.ZERO
+
+
+func _update_coop_players() -> void:
+	var pads := Input.get_connected_joypads()
+	if coop_players.is_empty() and pads.is_empty():
+		return
+	var menu_open: bool = hud != null and hud.menu_open()
+	for device in pads:
+		var start := Input.is_joy_button_pressed(device, JOY_BUTTON_START)
+		var start_was := bool(coop_start_held.get(device, false))
+		if not menu_open and start and not start_was and coop_players.size() < 3 \
+				and not _coop_controller_in_use(device):
+			add_coop_player(device)
+		coop_start_held[device] = start
+
+		var back := Input.is_joy_button_pressed(device, JOY_BUTTON_BACK)
+		var back_was := bool(coop_back_held.get(device, false))
+		if not menu_open and back and not back_was:
+			var leaving = _coop_player_for_controller(device)
+			if leaving != null:
+				remove_coop_player(leaving)
+		coop_back_held[device] = back
+
+	# Shared-screen co-op: if a friend wanders too far away, bring them back.
+	for coop in coop_players.duplicate():
+		if coop == null or not is_instance_valid(coop):
+			coop_players.erase(coop)
+			continue
+		var too_far: bool = coop.global_position.distance_to(player.global_position) > 26.0
+		var fell_off: bool = coop.global_position.y < -20.0 and player.global_position.y > -15.0
+		if too_far or fell_off:
+			coop.global_position = player.global_position + Vector3(2.0, 1.0, 2.0)
+			coop.velocity = Vector3.ZERO
+
+
 func _build_hud() -> void:
 	hud = HUD_SCRIPT.new()
 	hud.game = self
@@ -5497,6 +5605,8 @@ func _build_hud() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+
+	_update_coop_players()
 
 	in_cave = player.global_position.y < -20.0
 	near_forge = not in_cave and not in_dive and not in_final and not in_sky and player.global_position.distance_to(FORGE_POS) < INTERACT_RANGE
@@ -6155,6 +6265,7 @@ func testing_teleport(destination: String) -> void:
 			enter_final()
 			player.global_position = FINAL_ARENA_ORIGIN + FINAL_ARRIVAL
 	player.velocity = Vector3.ZERO
+	_bring_coop_players_to_player()
 	_log("Testing teleport: %s." % destination.capitalize())
 
 
@@ -6471,6 +6582,7 @@ func teleport_to_forge() -> void:
 	in_final = false
 	in_sky = false
 	breath = 100.0
+	_bring_coop_players_to_player()
 	_log("Whoosh! You teleported to the Forge.")
 
 
@@ -8126,6 +8238,7 @@ func load_game(slot: int = -1) -> bool:
 	torch_on = torch_on and count_item("torch") > 0
 	if player != null:
 		player.set_torch(torch_on)
+	_bring_coop_players_to_player()
 	_refresh_sky_village_state()
 	_refresh_season(true, false)
 	if hud != null:
