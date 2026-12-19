@@ -16,6 +16,9 @@ func _ready() -> void:
 
 	_check(game.player != null, "player spawned")
 	_check(game.hud != null, "hud built")
+	_check(game.companion_pets.size() == 4 and game.companion_pets[0] != null,
+		"Player 1 starts with a pet")
+	_check(game.companion_pets[0].pet_kind == "fox", "Player 1's pet is a fox")
 	_check(game.hud.save_button != null and game.hud.logout_button != null,
 		"the Forge has save and log out buttons")
 	_check(game.trader != null and is_instance_valid(game.trader),
@@ -1727,6 +1730,22 @@ func _ready() -> void:
 	game.testing_spawn("monster", "spike")
 	_check(get_tree().get_nodes_in_group("enemy").size() > monsters_before,
 		"testing mode can spawn a monster")
+	var combo_target = get_tree().get_nodes_in_group("enemy")[-1]
+	var combo_hp: float = float(combo_target.hp) if "hp" in combo_target else 0.0
+	var combos_before: int = game.combo_count
+	game.register_combo_hit(combo_target, 0)
+	game.register_combo_hit(combo_target, 0)
+	_check(game.combo_count == combos_before,
+		"one player alone cannot make a team combo")
+	game.register_combo_hit(combo_target, 1)
+	_check(game.combo_count == combos_before + 1,
+		"two players hitting the same monster trigger a team combo")
+	_check(game.last_combo_text.contains("Fire") and game.last_combo_text.contains("Ice"),
+		"team combo combines Fire and Ice")
+	_check(not is_instance_valid(combo_target) or float(combo_target.hp) < combo_hp,
+		"team combo deals bonus damage")
+	_check(get_tree().get_nodes_in_group("combo_burst").size() > 0,
+		"team combo shows a burst effect")
 	var villagers_before: int = game.villagers.size()
 	game.testing_spawn("character", "mira")
 	_check(game.villagers.size() > villagers_before,
@@ -1788,6 +1807,8 @@ func _ready() -> void:
 	_check(game.player.body_color.is_equal_approx(Color(0.12, 0.34, 0.56)),
 		"Player 1 can change outfit colour")
 	game.set_character_style(1, "body", Color(0.9, 0.15, 0.12))
+	game.set_character_pet(1, "phoenix")
+	_check(game.character_pets[1] == "phoenix", "a co-op player's pet can be chosen")
 	var coop_one = game.add_coop_player(-1)
 	_check(coop_one != null, "a co-op player can join")
 	_check(game.coop_players.size() == 1, "the co-op player is remembered")
@@ -1801,6 +1822,10 @@ func _ready() -> void:
 		"co-op players get their own number and controller")
 	_check(coop_one.body_color.is_equal_approx(Color(0.9, 0.15, 0.12)),
 		"co-op players use their own outfit colour")
+	_check(game.companion_pets[1] != null and game.companion_pets[1].pet_kind == "phoenix",
+		"co-op players get their own pet")
+	_check(game.companion_pets[1].owner_player == coop_one,
+		"a co-op pet follows its own player")
 	var coop_two = game.add_coop_player(-1)
 	var coop_three = game.add_coop_player(-1)
 	_check(game.coop_players.size() == 3, "co-op supports four players total")
@@ -1809,6 +1834,10 @@ func _ready() -> void:
 	game.remove_coop_player(coop_two)
 	game.remove_coop_player(coop_three)
 	_check(game.coop_players.is_empty(), "co-op players can leave")
+	_check(game.companion_pets[1] == null, "a co-op pet leaves with its player")
+	game.set_character_pet(0, "cat")
+	_check(game.companion_pets[0] != null and game.companion_pets[0].pet_kind == "cat",
+		"Player 1 can choose a cat pet")
 
 	game.hud.open_customize()
 	_check(game.hud.customize_panel.visible, "the character customizer opens")
@@ -1816,15 +1845,21 @@ func _ready() -> void:
 	game.hud._choose_character_color("skin", Color(0.4, 0.25, 0.15))
 	_check(game.character_styles[1]["skin"].is_equal_approx(Color(0.4, 0.25, 0.15)),
 		"the customizer changes a player colour")
+	game.hud._choose_character_pet("cat")
+	_check(game.character_pets[1] == "cat" and game.hud.customize_pet_buttons.size() == 4,
+		"the customizer changes a player's pet")
 	game.hud.close_customize()
 	_check(not game.hud.customize_panel.visible, "the character customizer closes")
 	game.hud.close_pause()
 
 	game.set_character_style(0, "skin", Color(0.2, 0.3, 0.4))
+	game.set_character_pet(0, "golem")
 	game.save_game()
 	_check(game.load_game(), "the character save loads")
 	_check(game.player.skin_color.is_equal_approx(Color(0.2, 0.3, 0.4)),
 		"character colours are saved")
+	_check(game.companion_pets[0] != null and game.companion_pets[0].pet_kind == "golem",
+		"character pets are saved")
 	game.clear_test_saves()
 
 	print("")

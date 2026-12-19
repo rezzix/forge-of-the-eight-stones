@@ -23,6 +23,7 @@ const VILLAGER_SCRIPT = preload("res://scripts/villager.gd")
 const TREE_SCRIPT = preload("res://scripts/tree.gd")
 const FARM_ANIMAL_SCRIPT = preload("res://scripts/farm_animal.gd")
 const PET_DRAGON_SCRIPT = preload("res://scripts/pet_dragon.gd")
+const COMPANION_PET_SCRIPT = preload("res://scripts/companion_pet.gd")
 const SKY_PORTAL_SCENE = preload("res://assets/models/portal/rune_portal_arch_godot.glb")
 const SKY_PORTAL_SHADER = preload("res://assets/models/portal/portal_swirl_godot4.gdshader")
 
@@ -60,6 +61,25 @@ const CHARACTER_SKIN_COLORS := [
 	{"name": "Brown", "color": Color(0.57, 0.38, 0.24)},
 	{"name": "Dark", "color": Color(0.33, 0.22, 0.16)},
 ]
+const CHARACTER_PETS := [
+	{"id": "fox", "name": "Fox"},
+	{"id": "cat", "name": "Cat"},
+	{"id": "golem", "name": "Mini Golem"},
+	{"id": "phoenix", "name": "Phoenix"},
+]
+const DEFAULT_CHARACTER_PETS := ["fox", "cat", "golem", "phoenix"]
+
+## Co-op team combos: each player has a team element, and two different
+## players hitting the same monster within the window trigger a bonus.
+const COMBO_ELEMENTS := [
+	{"id": "fire", "name": "Fire", "color": Color(1.0, 0.45, 0.15)},
+	{"id": "ice", "name": "Ice", "color": Color(0.35, 0.85, 1.0)},
+	{"id": "thunder", "name": "Thunder", "color": Color(1.0, 0.9, 0.25)},
+	{"id": "nature", "name": "Nature", "color": Color(0.35, 0.9, 0.4)},
+]
+const COMBO_WINDOW := 1.6
+const COMBO_COOLDOWN := 2.2
+const COMBO_DAMAGE := 30.0
 
 ## Weapons are built from a material and a shape, and the price comes from the
 ## LENGTH: a 0.45 m dagger needs 3 copper, a 2.1 m spear needs 11.
@@ -364,6 +384,12 @@ var armour: Dictionary = {}        ## piece id -> {name, defense, color}
 
 var player: CharacterBody3D
 var character_styles: Array = []
+var character_pets: Array = []
+var companion_pets: Array = []
+var combo_last_hits: Dictionary = {}
+var combo_cooldowns: Dictionary = {}
+var combo_count := 0
+var last_combo_text := ""
 var coop_players: Array = []
 var coop_start_held: Dictionary = {}
 var coop_back_held: Dictionary = {}
@@ -509,6 +535,7 @@ func _ready() -> void:
 	randomize()
 	_reset_slots()
 	_reset_character_styles()
+	_reset_character_pets()
 	_setup_input()
 	_build_recipes()
 	_build_world()
@@ -5539,11 +5566,20 @@ func _apply_character_style(player_index: int) -> void:
 	if player_index == 0:
 		if player != null:
 			player.apply_character_style(character_styles[0])
+	else:
+		for coop in coop_players:
+			if coop != null and is_instance_valid(coop) \
+					and int(coop.coop_index) == player_index:
+				coop.apply_character_style(character_styles[player_index])
+	_apply_pet_accent(player_index)
+
+
+func _apply_pet_accent(player_index: int) -> void:
+	if player_index < 0 or player_index >= companion_pets.size():
 		return
-	for coop in coop_players:
-		if coop != null and is_instance_valid(coop) \
-				and int(coop.coop_index) == player_index:
-			coop.apply_character_style(character_styles[player_index])
+	var pet = companion_pets[player_index]
+	if pet != null and is_instance_valid(pet):
+		pet.set_accent_color(Color(character_styles[player_index]["body"]))
 
 
 func _apply_all_character_styles() -> void:
@@ -5574,12 +5610,87 @@ func _character_styles_from_data(value) -> void:
 			entry.get("skin", []), character_styles[i]["skin"])
 
 
+func _reset_character_pets() -> void:
+	character_pets = DEFAULT_CHARACTER_PETS.duplicate()
+	companion_pets = [null, null, null, null]
+
+
+func _is_valid_pet(pet_id: String) -> bool:
+	for entry in CHARACTER_PETS:
+		if String(entry["id"]) == pet_id:
+			return true
+	return false
+
+
+func set_character_pet(player_index: int, pet_id: String) -> void:
+	if player_index < 0 or player_index >= character_pets.size():
+		return
+	if not _is_valid_pet(pet_id):
+		return
+	character_pets[player_index] = pet_id
+	_spawn_companion_pet(player_index)
+
+
+func _spawn_companion_pet(player_index: int) -> void:
+	_remove_companion_pet(player_index)
+	if player_index < 0 or player_index >= character_pets.size():
+		return
+	var owner: Node3D = null
+	if player_index == 0:
+		owner = player
+	else:
+		for coop in coop_players:
+			if coop != null and is_instance_valid(coop) \
+					and int(coop.coop_index) == player_index:
+				owner = coop
+				break
+	if owner == null:
+		return
+	var pet_id := String(character_pets[player_index])
+	if not _is_valid_pet(pet_id):
+		return
+	var pet = COMPANION_PET_SCRIPT.new()
+	pet.game = self
+	pet.owner_player = owner
+	pet.pet_kind = pet_id
+	pet.player_index = player_index
+	pet.accent_color = Color(character_styles[player_index]["body"])
+	var side := 1.0 if player_index % 2 == 0 else -1.0
+	pet.follow_offset = Vector3(side * (1.6 + 0.25 * player_index), 1.4, 1.4 + 0.35 * player_index)
+	add_child(pet)
+	companion_pets[player_index] = pet
+
+
+func _remove_companion_pet(player_index: int) -> void:
+	if player_index < 0 or player_index >= companion_pets.size():
+		return
+	var pet = companion_pets[player_index]
+	if pet != null and is_instance_valid(pet):
+		pet.queue_free()
+	companion_pets[player_index] = null
+
+
+func _apply_all_character_pets() -> void:
+	for i in companion_pets.size():
+		_spawn_companion_pet(i)
+
+
+func _character_pets_from_data(value) -> void:
+	if value is not Array:
+		return
+	for i in mini(value.size(), character_pets.size()):
+		var pet_id := String(value[i])
+		if _is_valid_pet(pet_id):
+			character_pets[i] = pet_id
+
+
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
 	player.game = self
 	player.position = START_POS
 	add_child(player)
 	player.apply_character_style(character_styles[0])
+	_spawn_companion_pet(0)
 
 
 ## Add Player 2, 3 or 4. They are the same character scene, but each one reads
@@ -5606,6 +5717,7 @@ func add_coop_player(controller_id: int = -1) -> CharacterBody3D:
 	coop.global_position = player.global_position + Vector3(cos(angle), 0.1, sin(angle)) * 2.0
 	coop.velocity = Vector3.ZERO
 	coop_players.append(coop)
+	_spawn_companion_pet(slot)
 	_log("Player %d joined! Press Start on a controller to join; Back leaves." % (slot + 1))
 	return coop
 
@@ -5625,6 +5737,7 @@ func _next_coop_slot() -> int:
 func remove_coop_player(coop) -> void:
 	if coop == null or not is_instance_valid(coop):
 		return
+	_remove_companion_pet(int(coop.coop_index))
 	coop_players.erase(coop)
 	_log("A co-op player left.")
 	coop.queue_free()
@@ -5655,6 +5768,10 @@ func _bring_coop_players_to_player() -> void:
 		coop.global_position = player.global_position \
 			+ Vector3(cos(angle), 0.5, sin(angle)) * 2.0
 		coop.velocity = Vector3.ZERO
+	for pet in companion_pets:
+		if pet != null and is_instance_valid(pet) and pet.owner_player != null \
+				and is_instance_valid(pet.owner_player):
+			pet.global_position = pet.owner_player.global_position + pet.follow_offset
 
 
 func _update_coop_players() -> void:
@@ -7659,6 +7776,83 @@ func apply_weapon_effects(target) -> void:
 					break
 
 
+## Two different co-op players hitting the same monster quickly make a team
+## combo. P1 is Fire, P2 is Ice, P3 is Thunder and P4 is Nature.
+func register_combo_hit(target, attacker_index: int) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if "hp" in target and float(target.hp) <= 0.0:
+		return
+	var now := float(Time.get_ticks_msec()) / 1000.0
+	var target_id: int = int(target.get_instance_id())
+	if combo_cooldowns.has(target_id) and now < float(combo_cooldowns[target_id]):
+		return
+	var last = combo_last_hits.get(target_id, {})
+	if last is Dictionary and not last.is_empty() \
+			and int(last.get("player", -1)) != attacker_index \
+			and now - float(last.get("time", -999.0)) <= COMBO_WINDOW:
+		_trigger_combo(target, int(last["player"]), attacker_index, now, target_id)
+		return
+	combo_last_hits[target_id] = {"player": attacker_index, "time": now}
+	if combo_last_hits.size() > 48:
+		for key in combo_last_hits.keys():
+			if now - float(combo_last_hits[key].get("time", 0.0)) > 5.0:
+				combo_last_hits.erase(key)
+
+
+func _trigger_combo(target, first_player: int, second_player: int, now: float, target_id: int) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if "hp" in target and float(target.hp) <= 0.0:
+		return
+	var first: Dictionary = COMBO_ELEMENTS[clampi(first_player, 0, COMBO_ELEMENTS.size() - 1)]
+	var second: Dictionary = COMBO_ELEMENTS[clampi(second_player, 0, COMBO_ELEMENTS.size() - 1)]
+	combo_last_hits.erase(target_id)
+	combo_cooldowns[target_id] = now + COMBO_COOLDOWN
+	combo_count += 1
+	last_combo_text = "%s + %s" % [String(first["name"]), String(second["name"])]
+	_log("TEAM COMBO! %s + %s! Bonus damage!" % [first["name"], second["name"]])
+	play_sound("hit")
+	_spawn_combo_burst(target.global_position + Vector3(0, 1.0, 0),
+		first["color"], second["color"])
+
+	if target.has_method("take_damage"):
+		target.take_damage(COMBO_DAMAGE)
+	var effect_id := String(second["id"])
+	if effect_id == "fire" and target.has_method("apply_burn"):
+		target.apply_burn(3.0, 4.0)
+	elif effect_id == "ice" and target.has_method("apply_slow"):
+		target.apply_slow(2.5)
+	elif effect_id == "thunder" and target.has_method("apply_stun"):
+		target.apply_stun(1.5)
+	elif effect_id == "nature" and target.has_method("apply_poison"):
+		target.apply_poison(3.0, 2.0)
+	elif target.has_method("apply_stun"):
+		target.apply_stun(1.0)
+
+
+func _spawn_combo_burst(pos: Vector3, color_a: Color, color_b: Color) -> void:
+	var burst := Node3D.new()
+	burst.name = "ComboBurst"
+	burst.add_to_group("combo_burst")
+	add_child(burst)
+	burst.global_position = pos
+	for i in 8:
+		var spark := MeshInstance3D.new()
+		spark.mesh = Shapes.octahedron(0.14, 0.36)
+		spark.material_override = Shapes.material(color_a if i % 2 == 0 else color_b, true)
+		var angle := TAU * float(i) / 8.0
+		var offset := Vector3(cos(angle), 0.25, sin(angle)) * 0.8
+		spark.position = offset
+		burst.add_child(spark)
+		var tween := create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(spark, "position", offset * 2.8 + Vector3(0, 1.0, 0), 0.5)
+		tween.tween_property(spark, "scale", Vector3.ZERO, 0.5)
+	var timer := get_tree().create_timer(0.7)
+	timer.timeout.connect(burst.queue_free)
+
+
 func infused_names() -> String:
 	var names := PackedStringArray()
 	for stone_key in WorldData.STONE_KEYS:
@@ -8169,6 +8363,7 @@ func save_game(slot: int = -1) -> void:
 		"drawn_swing": player.swing_time if player != null else 0.32,
 		"drawn_reach": player.reach if player != null else 6.0,
 		"character_styles": _character_styles_to_data(),
+		"character_pets": character_pets.duplicate(),
 	}
 
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
@@ -8219,6 +8414,7 @@ func load_game(slot: int = -1) -> bool:
 	ending_seen = bool(data.get("ending_seen", false))
 	wolf_tamed = bool(data.get("wolf_tamed", false))
 	_character_styles_from_data(data.get("character_styles", []))
+	_character_pets_from_data(data.get("character_pets", []))
 	var saved_farm = data.get("farm", [])
 	if saved_farm is Array:
 		for i in mini(farm_state.size(), saved_farm.size()):
@@ -8339,6 +8535,7 @@ func load_game(slot: int = -1) -> bool:
 		player.set_torch(torch_on)
 	_bring_coop_players_to_player()
 	_apply_all_character_styles()
+	_apply_all_character_pets()
 	_refresh_sky_village_state()
 	_refresh_season(true, false)
 	if hud != null:

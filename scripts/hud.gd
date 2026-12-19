@@ -76,6 +76,7 @@ var customize_panel: PanelContainer
 var customize_title: Label
 var customize_hint: Label
 var customize_player_buttons: Array = []
+var customize_pet_buttons: Array = []
 var customize_selected_player := 0
 var testing_button: Button
 var testing_kit_button: Button
@@ -1255,7 +1256,7 @@ func _build_pause() -> void:
 		13, Color(0.78, 0.83, 0.92)
 	))
 	box.add_child(_label(
-		"LOCAL CO-OP: press Start on a controller to join (P2-P4). Back leaves.",
+		"LOCAL CO-OP: press Start on a controller to join (P2-P4). Back leaves.\nTEAM COMBO: two players hitting the same monster deal bonus damage!",
 		12, Color(0.55, 0.9, 0.75)
 	))
 
@@ -1437,7 +1438,7 @@ func _build_customize() -> void:
 	customize_title = _label("CUSTOMIZE PLAYER 1", 26, Color(1.0, 0.82, 0.42))
 	box.add_child(customize_title)
 	customize_hint = _label(
-		"Pick an outfit and skin colour. Players 2-4 get their colours when they join.",
+		"Pick an outfit, skin colour and pet. Players 2-4 get their look when they join.",
 		13, Color(0.78, 0.83, 0.92)
 	)
 	customize_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1469,6 +1470,21 @@ func _build_customize() -> void:
 	box.add_child(skin_row)
 	for entry in game.CHARACTER_SKIN_COLORS:
 		skin_row.add_child(_make_color_swatch(entry, "skin"))
+
+	box.add_child(_label("PET", 14, Color(0.86, 0.9, 1.0)))
+	var pet_row := HBoxContainer.new()
+	pet_row.add_theme_constant_override("separation", 8)
+	box.add_child(pet_row)
+	for entry in game.CHARACTER_PETS:
+		var pet_id := String(entry["id"])
+		var pet_button := Button.new()
+		pet_button.text = String(entry["name"])
+		pet_button.custom_minimum_size = Vector2(0, 36)
+		pet_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pet_button.focus_mode = Control.FOCUS_NONE
+		pet_button.pressed.connect(func() -> void: _choose_character_pet(pet_id))
+		pet_row.add_child(pet_button)
+		customize_pet_buttons.append(pet_button)
 
 	var close_button := Button.new()
 	close_button.text = "BACK"
@@ -1517,6 +1533,13 @@ func _choose_character_color(part: String, color: Color) -> void:
 	game.set_character_style(customize_selected_player, part, color)
 
 
+func _choose_character_pet(pet_id: String) -> void:
+	if game == null:
+		return
+	game.set_character_pet(customize_selected_player, pet_id)
+	_refresh_customize()
+
+
 func _refresh_customize() -> void:
 	if customize_title == null:
 		return
@@ -1524,6 +1547,12 @@ func _refresh_customize() -> void:
 	for i in customize_player_buttons.size():
 		var marker := "  <" if i == customize_selected_player else ""
 		customize_player_buttons[i].text = "PLAYER %d%s" % [i + 1, marker]
+	if game != null and customize_selected_player < game.character_pets.size():
+		var pet_id := String(game.character_pets[customize_selected_player])
+		for i in customize_pet_buttons.size():
+			var entry: Dictionary = game.CHARACTER_PETS[i]
+			var pet_marker := "  <" if String(entry["id"]) == pet_id else ""
+			customize_pet_buttons[i].text = String(entry["name"]) + pet_marker
 
 
 func open_customize() -> void:

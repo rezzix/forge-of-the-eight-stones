@@ -449,10 +449,13 @@ Players 2, 3 and 4 use controllers.
 - Press **Back** on that controller to leave.
 - Everyone shares the camera, coins, bag, farm and quest progress.
 - Each friend gets their own character and can walk, jump, attack and kick.
+- Each player gets their own pet: **Fox**, **Cat**, **Mini Golem** or **Phoenix**.
+  Pets follow their owner and do a happy spin now and then.
 - If someone wanders too far away, they are pulled back to the group.
 - Each player starts with a different colour. Open **Escape → CUSTOMIZE CHARACTER**
-  to change **Player 1, 2, 3 or 4** and pick an **outfit colour** and **skin colour**.
-- Your colours are saved with your game.
+  to change **Player 1, 2, 3 or 4** and pick an **outfit colour**, **skin colour**
+  and **pet**.
+- Your colours and pets are saved with your game.
 
 Controller controls:
 
@@ -466,6 +469,20 @@ Controller controls:
 | **Right bumper** | Run |
 | **Start** | Join |
 | **Back** | Leave |
+
+#### Team combos
+
+Each player has a team power:
+
+- Player 1 — **Fire**
+- Player 2 — **Ice**
+- Player 3 — **Thunder**
+- Player 4 — **Nature**
+
+If **two different players hit the same monster within 1.6 seconds**, they make
+a **TEAM COMBO**: bonus damage, a burst of colour, a short stun and an extra
+element effect from the second player. The same pair cannot combo the same
+monster again for a couple of seconds.
 
 Co-op is local only — no internet and no accounts. Player 1's health is the
 shared adventure health, so friends are helpers and cannot get the team knocked
@@ -883,8 +900,8 @@ levels 1–5, Dragon Spark and Dragon Storm, rare fish and the museum shelf, hom
 building, the Sky Village shop, Sky Farm, Sky Village quests, the three-station
 minecart network, seasons, Testing Mode with flight, teleports, creature spawning
 and open portals, the pause menu, five named save slots, local four-player co-op,
-character outfit and skin colours, the character customizer, sound and music,
-and saving and loading. It prints
+character outfit and skin colours, co-op team combos, a pet for every player,
+the character customizer, sound and music, and saving and loading. It prints
 `ALL PASSED` or the list of failures.
 
 ---

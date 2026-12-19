@@ -707,6 +707,7 @@ func _handle_swing(delta: float) -> void:
 		if game != null:
 			game.play_sound("hit")
 			game.apply_weapon_effects(focus_node)
+			game.register_combo_hit(focus_node, 0 if coop_index < 0 else coop_index)
 
 
 func _shoot_bow() -> void:
